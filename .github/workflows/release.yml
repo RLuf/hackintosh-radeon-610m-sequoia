@@ -1,0 +1,64 @@
+name: Release
+
+# Compila o RembrandtGfx.kext com os patches de docs/porte-610m/patches
+# num runner macOS e publica o kext pronto numa release.
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex.: v0041)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      TAG: ${{ github.event.inputs.tag || (github.event_name == 'pull_request' && 'pr' || github.ref_name) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compila o kext
+        run: bash docs/porte-610m/setup/build-mac.sh docs/porte-610m/patches
+
+      - name: Empacota
+        run: |
+          set -eu
+          mkdir -p dist
+          cp -R ~/fzdrv/out/RembrandtGfx.kext dist/
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent RembrandtGfx.kext "RembrandtGfx-${TAG}.zip"
+          shasum -a 256 "RembrandtGfx-${TAG}.zip" > SHA256SUMS
+          shasum -a 256 RembrandtGfx.kext/Contents/MacOS/RembrandtGfx >> SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RembrandtGfx-${{ env.TAG }}
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+
+      - name: Publica a release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" SHA256SUMS --clobber
+          else
+            gh release create "$TAG" "RembrandtGfx-${TAG}.zip" SHA256SUMS \
+              --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" \
+              --notes "RembrandtGfx.kext compilado pelo CI a partir de docs/porte-610m/patches (48 patches). Boot-args do estado que funciona: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. Confira o SHA256SUMS."
+          fi
