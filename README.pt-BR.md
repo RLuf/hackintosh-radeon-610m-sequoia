@@ -12,7 +12,6 @@
 
 🌐 [English](README.md) · **Português (Brasil)**
 
-<!-- Coloque o print ou GIF principal aqui antes do anúncio, ex.: ![macOS Sequoia na Radeon 610M](docs/screenshot.png) -->
 
 </div>
 
@@ -34,6 +33,19 @@ Este projeto aplica uma **série de 48 patches** sobre o **RembrandtGfx** (plugi
 | **Clocks da GPU** | **`400–533 MHz`** ocioso → **`1900 MHz`** de pico sob carga (`GFXCLK` via SMU `13.0.8`) |
 | **Eficiência do Compositor** | Uso de CPU do `WindowServer` caiu de **~49%** (renderização por software) para **~3%** (composição por Metal na GPU), **`0`** erros de GPU e **`0`** kernel panics |
 | **Latência de Interrupção** | **`~1,8 ms`** por ida e volta de comando Metal (anel `IH` / `MSI`) |
+
+---
+
+## Instalação
+
+Para usar o driver num macOS Sequoia 15.8.1 que já sobe pelo OpenCore: **[guia passo a passo](docs/INSTALACAO.md)**. Um instalador detecta a GPU, gera a BIOS de vídeo, copia o kext, ajusta o `config.plist` e guarda uma cópia de segurança da EFI:
+
+```bash
+cd instalador
+bash instala-610m.sh            # confere, não grava nada
+bash instala-610m.sh --aplicar  # instala (com cópia de segurança)
+bash instala-610m.sh --desfazer # volta a EFI de antes
+```
 
 ---
 
@@ -123,6 +135,7 @@ OpenCore (EFI/OC)
 
 | Caminho | Conteúdo |
 |---|---|
+| [`docs/INSTALACAO.md`](docs/INSTALACAO.md), [`instalador/`](instalador/) | Guia de instalação e o instalador (`instala-610m.sh`, `confere-610m.sh`, `radeon610m.py`) |
 | [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | Os 48 patches da série, aplicáveis com `git am` sobre o upstream `87a01b5` |
 | [`docs/porte-610m/setup/build-mac.sh`](docs/porte-610m/setup/build-mac.sh) | Compila o kext nativamente no macOS 15.8.1 |
 | [`CHANGELOG.md`](CHANGELOG.md) | Histórico detalhado patch a patch e correspondência de rótulos do kext |

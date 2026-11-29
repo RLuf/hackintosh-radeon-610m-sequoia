@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   build:
+    # Só roda no repositório público; no -dev não gasta minutos de macOS.
+    if: github.repository == 'RLuf/hackintosh-radeon-610m-sequoia'
     runs-on: macos-15
     env:
       TAG: ${{ github.event.inputs.tag || (github.event_name == 'pull_request' && 'pr' || github.ref_name) }}
@@ -35,9 +37,15 @@ jobs:
           set -eu
           mkdir -p dist
           cp -R ~/fzdrv/out/RembrandtGfx.kext dist/
+          # pacote para o usuário final: kext + instalador + guia, numa pasta só
+          P="pacote/Radeon610M-${TAG}"
+          mkdir -p "$P"
+          cp -R dist/RembrandtGfx.kext instalador docs/INSTALACAO.md docs/INSTALL.md "$P/"
+          ditto -c -k --sequesterRsrc --keepParent "$P" "dist/Radeon610M-${TAG}.zip"
           cd dist
           ditto -c -k --sequesterRsrc --keepParent RembrandtGfx.kext "RembrandtGfx-${TAG}.zip"
           shasum -a 256 "RembrandtGfx-${TAG}.zip" > SHA256SUMS
+          shasum -a 256 "Radeon610M-${TAG}.zip" >> SHA256SUMS
           shasum -a 256 RembrandtGfx.kext/Contents/MacOS/RembrandtGfx >> SHA256SUMS
           cat SHA256SUMS
 
@@ -56,9 +64,9 @@ jobs:
           set -eu
           cd dist
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" SHA256SUMS --clobber
+            gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS --clobber
           else
-            gh release create "$TAG" "RembrandtGfx-${TAG}.zip" SHA256SUMS \
+            gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
               --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" \
-              --notes "RembrandtGfx.kext compilado pelo CI a partir de docs/porte-610m/patches (48 patches). Boot-args do estado que funciona: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. Confira o SHA256SUMS."
+              --notes "RembrandtGfx.kext compilado pelo CI a partir de docs/porte-610m/patches (48 patches). Boot-args do estado que funciona: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. Para instalar: baixe Radeon610M-${TAG}.zip e siga o INSTALACAO.md (INSTALL.md em inglês). Confira o SHA256SUMS."
           fi
