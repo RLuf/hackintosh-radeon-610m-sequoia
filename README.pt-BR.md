@@ -64,7 +64,7 @@ bash instala-610m.sh --desfazer # volta a EFI de antes
 
 ## Recursos e Marcos Alcançados
 
-> **Sobre a numeração:** Os rótulos gravados pelo kext no log (`kext patch 00NN`) coincidem com os nomes dos arquivos até `0028`, e passam a divergir a partir do `0028b` ao longo dos **48 arquivos de patch** (`0001`–`0048`, chegando ao rótulo `0041`). A tabela completa está no [`CHANGELOG.md`](CHANGELOG.md).
+> **Sobre a numeração:** Os rótulos gravados pelo kext no log (`kext patch 00NN`) coincidem com os nomes dos arquivos até `0028`, e passam a divergir a partir do `0028b` ao longo dos **48 arquivos de patch** (`0001`–`0048`, chegando ao rótulo `0041`). A tabela completa está no [`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md).
 
 | Recurso | Estado | Rótulo do Kext |
 |---|---|---|
@@ -138,20 +138,15 @@ OpenCore (EFI/OC)
 | [`docs/INSTALACAO.md`](docs/INSTALACAO.md), [`instalador/`](instalador/) | Guia de instalação e o instalador (`instala-610m.sh`, `confere-610m.sh`, `radeon610m.py`) |
 | [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | Os 48 patches da série, aplicáveis com `git am` sobre o upstream `87a01b5` |
 | [`docs/porte-610m/setup/build-mac.sh`](docs/porte-610m/setup/build-mac.sh) | Compila o kext nativamente no macOS 15.8.1 |
-| [`CHANGELOG.md`](CHANGELOG.md) | Histórico detalhado patch a patch e correspondência de rótulos do kext |
-| [`CREDITOS.md`](CREDITOS.md) | Auditoria completa de origens, atribuições e licenças |
+| [`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md) | Histórico detalhado patch a patch e correspondência de rótulos do kext |
+| [`CREDITOS.pt-BR.md`](CREDITOS.pt-BR.md) | Auditoria completa de origens, atribuições e licenças |
 
 ---
 
-## Créditos, Licenças e Repositórios Relacionados
+## Créditos e Licenças
 
 - **RembrandtGfx** (driver base da Radeon 680M): [caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh) ([GPL-2.0](LICENSE)).
 - **Radeonized** (driver da 680M): [FranciumOS-org/Radeonized](https://github.com/FranciumOS-org/Radeonized) (MIT) — lógica portada e achados usados na etapa da tela (temporização do `OTG0`, respostas do `AGDC`, leitura do quadro, superfícies lineares).
 - **Lilu** e **OpenCore**: [acidanthera/Lilu](https://github.com/acidanthera/Lilu) e [acidanthera/OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) (BSD-3-Clause).
 - **Linux `amdgpu` e Mesa**: Referência de programação de hardware para Mendocino (`GC 10.3.7`, `DCN 3.1.6`, `GE_PC_ALLOC`, `ADDR2_SURFACE_FLAGS`).
-- **Autores do porte 610M**: **RLuf** e **opus-fable**. Origens e avisos exigidos na íntegra: [`CREDITOS.md`](CREDITOS.md).
-
-### Repositórios Relacionados
-
-- `tools/fzmacinstall` (submódulo): Instalador que prepara o disco externo com recovery da Apple e OpenCore sob medida usado para instalar o macOS nesta máquina.
-- [`RLuf/fzmacscript`](https://github.com/RLuf/fzmacscript): Onde o porte começou (ramo `claude/loving-turing-h91cjh`), junto com os scripts de Mac OS X legado no Proxmox.
+- **Autoria do porte 610M**: **Roger Luft** ([about.rogerluft.com.br](https://about.rogerluft.com.br) · [@RLuf](https://github.com/RLuf) · [GitHub Sponsors](https://github.com/sponsors/RLuf)), com `opus-fable`. Origens e avisos exigidos na íntegra: [`CREDITOS.pt-BR.md`](CREDITOS.pt-BR.md).

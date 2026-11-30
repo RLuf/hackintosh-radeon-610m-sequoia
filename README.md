@@ -143,15 +143,10 @@ OpenCore (EFI/OC)
 
 ---
 
-## Credits, Licenses & Related Repositories
+## Credits & Licenses
 
 - **RembrandtGfx** (Radeon 680M base driver): [caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh) ([GPL-2.0](LICENSE)).
 - **Radeonized** (680M driver): [FranciumOS-org/Radeonized](https://github.com/FranciumOS-org/Radeonized) (MIT) — ported logic and findings used in the display stage (`OTG0` timings, `AGDC` responses, framebuffer readback, linear surface handling).
 - **Lilu** & **OpenCore**: [acidanthera/Lilu](https://github.com/acidanthera/Lilu) & [acidanthera/OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) (BSD-3-Clause).
 - **Linux `amdgpu` & Mesa**: Hardware programming reference for Mendocino (`GC 10.3.7`, `DCN 3.1.6`, `GE_PC_ALLOC`, `ADDR2_SURFACE_FLAGS`).
-- **610M Port Authors**: **RLuf** & **opus-fable**. Full origins and license notices: [`CREDITOS.md`](CREDITOS.md).
-
-### Related Repositories
-
-- `tools/fzmacinstall` (submodule): Installer that prepares an external drive with Apple recovery and custom OpenCore used to install macOS on this machine.
-- [`RLuf/fzmacscript`](https://github.com/RLuf/fzmacscript): Where the port originated (`claude/loving-turing-h91cjh` branch), alongside legacy Mac OS X Proxmox scripts.
+- **610M Port Author**: **Roger Luft** ([about.rogerluft.com.br](https://about.rogerluft.com.br/?lang=en) · [@RLuf](https://github.com/RLuf) · [GitHub Sponsors](https://github.com/sponsors/RLuf)), with `opus-fable`. Full origins and license notices: [`CREDITOS.md`](CREDITOS.md).

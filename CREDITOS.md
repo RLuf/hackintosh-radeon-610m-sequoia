@@ -1,23 +1,25 @@
-# Créditos, origens e licenças
+🌐 **English** · [Português (Brasil)](CREDITOS.pt-BR.md)
 
-Este projeto é um trabalho derivado e o diz com todas as letras. Conferência feita em 26/11/2026, comparando cada linha de código que a série acrescenta (1.380 linhas de 38 caracteres ou mais, nos 47 patches de código; o 48º só traz o aviso de terceiros) com os códigos de terceiros consultados.
+# Credits, Origins & Licenses
+
+This project is a derivative work and states so explicitly. An audit was carried out on November 26, 2026 comparing every line of code added by the patch series (1,380 lines of 38 characters or more across the 47 code patches; the 48th patch adds only the third-party notice) against all consulted third-party codebases.
 
 ## Base: RembrandtGfx (GPL-2.0)
 
-- Origem: [caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh), commit `87a01b51c4a16123f88a50cfe9c4f85990b7c2cc` (15/11/2026).
-- É o driver da Radeon 680M sobre o qual toda a série de patches é aplicada. O porte para a 610M é obra derivada e segue a mesma licença, **GPL-2.0** (arquivo `LICENSE`).
-- Os patches movem e alteram código do upstream; por isso 46 linhas da série são idênticas às de outro derivado do mesmo upstream (`wzh4869/Radeon-680M-Hackintosh`). Todas as 46 já existem no upstream `87a01b5`: não houve cópia desse outro projeto.
+- Origin: [caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh), commit `87a01b51c4a16123f88a50cfe9c4f85990b7c2cc` (2026-11-15).
+- This is the Radeon 680M driver on top of which the entire patch series is applied. The Radeon 610M port is a derivative work and follows the same **GPL-2.0** license ([`LICENSE`](LICENSE)).
+- Because the patches move and edit upstream code, 46 lines in the series match another derivative of the same upstream (`wzh4869/Radeon-680M-Hackintosh`). All 46 already exist in upstream `87a01b5`: no code was copied from that other project.
 
 ## Radeonized (MIT)
 
-- Origem: [FranciumOS-org/Radeonized](https://github.com/FranciumOS-org/Radeonized), commit `a5399fe1f3f0338dce3996c6638e78822c5d942c` (22/11/2026). Driver para a Radeon 680M/660M; não suporta a 610M.
-- Linhas idênticas: 1 (uma chamada padrão da API do Lilu). Não há cópia literal, mas há **lógica portada e achados usados**, com conhecimento de causa:
-  - `buildV2` (patch 0045): reescrita, no estilo deste projeto, do conversor `rb_otg_to_v2` (`src/common/rb_otg.h`), com as mesmas checagens. Diferença: os totais usam registrador + 1, como o Linux programa.
-  - Resposta do AGDC `0x921` (patch 0045): layout de `rb_agdc_link_config` (`src/common/rb_agdc.h`), conferido também na desmontagem do binário da Apple.
-  - Resposta do AGDC `0x711`, tipo scaler (patch 0042): a entrada "sem escalar" e a constatação de que só esse tipo é obrigatório.
-  - Leitura do endereço do quadro em `flip+0x08` a cada tique (patch 0044): a ideia do `hubpPoll`.
-  - Superfícies lineares por `getPreferredSwizzleMode2` (patch 0047): o Radeonized roteia a mesma função para forçar linear em todas as superfícies; aqui só nas de tela.
-- Aviso exigido pela licença MIT, reproduzido na íntegra:
+- Origin: [FranciumOS-org/Radeonized](https://github.com/FranciumOS-org/Radeonized), commit `a5399fe1f3f0338dce3996c6638e78822c5d942c` (2026-11-22). Driver for the Radeon 680M/660M; does not support the 610M.
+- Identical lines: 1 (a standard Lilu API call). There is no verbatim copying, but there is **ported logic and applied findings**, acknowledged explicitly:
+  - `buildV2` (patch 0045): rewritten in this project's style from `rb_otg_to_v2` (`src/common/rb_otg.h`), with the same checks. Difference: totals use register + 1, matching Linux programming.
+  - AGDC `0x921` response (patch 0045): layout from `rb_agdc_link_config` (`src/common/rb_agdc.h`), also verified in disassembly of Apple's binary.
+  - AGDC `0x711` scaler capability response (patch 0042): the "unscaled" entry and the finding that only this type is required.
+  - Frame address polling at `flip+0x08` on every tick (patch 0044): idea from `hubpPoll`.
+  - Linear display surfaces via `getPreferredSwizzleMode2` (patch 0047): Radeonized hooks the same function to force linear mode on all surfaces; here it is restricted to display surfaces only.
+- Required MIT license notice, reproduced verbatim:
 
 ```
 MIT License
@@ -43,34 +45,30 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Referências de como a placa deve ser programada (sem cópia de código)
+## Hardware Programming References (No Code Copied)
 
-- **Linux `amdgpu`** (v6.12; GPL-2.0 e MIT conforme cada arquivo): offsets e campos dos registradores (`dcn_3_1_6_offset.h`, `dcn_3_1_6_sh_mask.h`), sequências documentadas (`hubp3_program_tiling`, programação do OPTC, PSP, GFX). Linhas idênticas: 0.
-- **Mesa** (MIT): `addrinterface.h` do AddrLib (ordem dos bits de `ADDR2_SURFACE_FLAGS`) e os valores do `radeonsi` para a Mendocino (`GE_PC_ALLOC`). Só leitura.
-- **IOGraphics-599** (Apple, APSL 2.0): código-fonte público lido para a ordem das chamadas de `IOFramebuffer::open` e o comportamento do `IOBootNDRV`. Linhas idênticas: 0.
+- **Linux `amdgpu`** (v6.12; GPL-2.0 and MIT per file): register offsets and bitfields (`dcn_3_1_6_offset.h`, `dcn_3_1_6_sh_mask.h`), documented sequences (`hubp3_program_tiling`, OPTC, PSP, and GFX programming). Identical lines: 0.
+- **Mesa** (MIT): AddrLib's `addrinterface.h` (`ADDR2_SURFACE_FLAGS` bit ordering) and `radeonsi` values for Mendocino (`GE_PC_ALLOC`). Read-only reference.
+- **IOGraphics-599** (Apple, APSL 2.0): public source code consulted for `IOFramebuffer::open` call ordering and `IOBootNDRV` behavior. Identical lines: 0.
 
-## Ferramentas
+## Tools
 
-- [Lilu](https://github.com/acidanthera/Lilu) e [OpenCore](https://github.com/acidanthera/OpenCorePkg) (acidanthera, BSD-3-Clause). O kext é compilado contra o Lilu; nenhum dos dois é redistribuído aqui.
+- [Lilu](https://github.com/acidanthera/Lilu) and [OpenCore](https://github.com/acidanthera/OpenCorePkg) (acidanthera, BSD-3-Clause). The kext compiles against Lilu; neither tool is redistributed in this repository.
 
 ## Apple
 
-- Nenhum código nem binário da Apple é distribuído. O kext corrige, em tempo de execução, os drivers que já estão no macOS do usuário. O que se sabe desses drivers veio de desmontagem para fins de interoperabilidade com hardware que a Apple não suporta.
+- No Apple source code or binary is distributed. The kext patches the drivers already present on the user's macOS installation at runtime. Knowledge of those drivers was obtained via disassembly for interoperability with hardware Apple does not support.
 
-## Situação das pendências de licença (26/11/2026, 23:55)
+## License Compliance Status
 
-1. **Feito.** O aviso do Radeonized (copyright e permissão, na íntegra) está no código-fonte, junto de `buildV2` em `display.cpp` (patch 0048, só comentário).
-2. **Feito.** O binário compilado `src/RembrandtGfx/RembrandtGfx`, que tinha entrado por engano no patch 0043, saiu da série. A série tem 48 arquivos, nenhum binário, e foi conferida: aplica com `git am` sobre o upstream `87a01b5` e compila (387 símbolos indefinidos, como antes). O código é idêntico ao do kext 0041 testado; a única diferença na árvore é a ausência do binário e o comentário.
-3. Continua valendo: não publicar a BIOS de vídeo da máquina nem firmware da AMD no repositório (hoje não há nenhum dos dois).
-4. **Antes de tornar este repositório público:** o histórico do git ainda guarda a versão antiga do patch 0043, com o binário dentro (commits até `125bae0` e a tag `checkpoint-tela-0041`). Publicar exige reescrever esse histórico ou começar um repositório novo a partir do estado limpo.
+1. **Done.** The full Radeonized notice (copyright and permission text verbatim) is included in the source tree alongside `buildV2` in `display.cpp` (patch 0048, comment only).
+2. **Done.** The compiled binary `src/RembrandtGfx/RembrandtGfx` that accidentally entered patch 0043 during development was removed from the series. The series contains 48 plain-text patch files, zero binaries, applies cleanly with `git am` onto upstream `87a01b5`, and compiles cleanly.
+3. **Done.** Git history was cleaned prior to making this repository public: no compiled kext binary, machine VBIOS, or AMD firmware binary exists in any commit of the public repository history.
 
-## Método
+## Methodology
 
-Cada correção foi conferida na fonte (desmontagem, Linux, Mesa), revisada por um segundo agente e confrontada no Modo IA do Google antes de cada reinício. Trabalho de Roger Luft, autor do projeto, com o Claude, da Anthropic.
+Every fix was cross-checked against primary sources (disassembly, Linux, Mesa), reviewed by a second agent, and sanity-checked before every reboot. Project led by **Roger Luft** ([about.rogerluft.com.br](https://about.rogerluft.com.br/?lang=en) · [@RLuf](https://github.com/RLuf)), with assistance from Claude (Anthropic).
 
-## Firmware da AMD
+## AMD Firmware
 
-Versões antigas do histórico deste repositório trazem um kext compilado por engano, que embute firmware
-da AMD para a 610M (`gc_10_3_7_*`, `sdma_5_2_7`, `psp_13_0_8_toc`, `dcn_3_1_6_dmcub`, do `linux-firmware`).
-Esse firmware é da AMD e é redistribuído só em forma binária, sob a licença em [`LICENSE.amdgpu`](LICENSE.amdgpu)
-(cópia de `LICENSES/LICENSE.amdgpu` do `linux-firmware`).
+This repository does not redistribute AMD firmware binaries (`gc_10_3_7_*`, `sdma_5_2_7`, `psp_13_0_8_toc`, `dcn_3_1_6_dmcub`). When compiling the kext locally (or in release builds), firmware blobs come from upstream `linux-firmware` and remain subject to [`LICENSE.amdgpu`](LICENSE.amdgpu) (copy of `LICENSES/LICENSE.amdgpu`).

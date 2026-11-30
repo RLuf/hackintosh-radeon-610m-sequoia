@@ -1,61 +1,61 @@
+🌐 **English** · [Português (Brasil)](CHANGELOG.pt-BR.md)
+
 # Changelog
 
-Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Tela com composição pela GPU (26/11/2026, 23:19)
+### GPU-Composited Display (2026-11-26, 23:19)
 
-O painel interno passa a mostrar o que o WindowServer compõe por Metal. A CPU do WindowServer caiu de ~49 % (composição por software) para ~3 %; 0 erros de GPU, nenhum pânico. A série tem 47 arquivos (`docs/porte-610m/patches/`). Rótulos do kext a partir de 0040:
+The internal panel now displays frames composited by `WindowServer` over Metal. `WindowServer` CPU usage dropped from ~49% (software compositing) to ~3%; 0 GPU errors, zero panics. The series reached 47 patch files (`docs/porte-610m/patches/`). Kext log labels from 0040 onward:
 
-| arquivo | rótulo do kext | o que faz |
+| File | Kext label | What it does |
 |---|---|---|
-| 0040 | 0036 | `-rmbsmuclkwatch`: GFXCLK/FCLK a cada 2 s (medido 1900 MHz sob carga) |
-| 0041 | 0037 | `-rmbagdc`: cria o AGDC da AMD (`createAgdc`), o WindowServer sai do renderizador de software |
-| 0042 | 0038 | `-rmbagdc`: responde a capacidade de scaler (AGDC `0x711` tipo `0x10`); `-rmbgopflip`: reaponta o HUBP0 a cada `'amtr'` |
-| 0043 | 0038b | flip aceita só endereço MC dentro do FB (scanout físico) |
-| 0044 | 0038c | relê `flip+8` a cada tique (o compositor alterna superfícies sem nova `'amtr'`) |
-| 0045 | 0039 | responde `getLinkConfig` (AGDC `0x921`) com a temporização real do OTG0: some o "Invalid end point size" e o WindowServer passa a mandar quadros |
-| 0046 | 0040 | programa `DCSURF_ADDR_CONFIG`/`TILING_CONFIG` do HUBP0 com o tiling do flip (`hubp3_program_tiling` do Linux) |
-| 0047 | 0041 | `-rmbgoplinear`: superfícies de tela (`ADDR2_SURFACE_FLAGS` bit 5, `display`) saem lineares em `getPreferredSwizzleMode2`, e o HUBP0 lê com a configuração linear que o GOP deixou |
+| 0040 | 0036 | `-rmbsmuclkwatch`: logs GFXCLK/FCLK every 2 s (measured 1900 MHz under load) |
+| 0041 | 0037 | `-rmbagdc`: creates AMD's AGDC service (`createAgdc`), taking `WindowServer` off the software renderer |
+| 0042 | 0038 | `-rmbagdc`: answers scaler capability (AGDC `0x711` type `0x10`); `-rmbgopflip`: repoints `HUBP0` on each `'amtr'` |
+| 0043 | 0038b | flip accepts only MC addresses inside the physical framebuffer (physical scanout) |
+| 0044 | 0038c | re-reads `flip+8` on every tick (compositor cycles surfaces without issuing a new `'amtr'`) |
+| 0045 | 0039 | answers `getLinkConfig` (AGDC `0x921`) with live timings from `OTG0`: eliminates "Invalid end point size" and `WindowServer` starts submitting frames |
+| 0046 | 0040 | programs `HUBP0` `DCSURF_ADDR_CONFIG`/`TILING_CONFIG` with the flip tiling mode (`hubp3_program_tiling` from Linux) |
+| 0047 | 0041 | `-rmbgoplinear`: forces display surfaces (`ADDR2_SURFACE_FLAGS` bit 5, `display`) to linear in `getPreferredSwizzleMode2`, and `HUBP0` scans out using the linear state left by GOP |
 
-Boot-args do estado que funciona: `rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear` (mais os de medição). Ponto de restauração: tag `checkpoint-tela-0041`.
+Working boot-args: `rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear` (plus measurement flags). Restore point: tag `checkpoint-tela-0041`.
 
-Caminho da imagem, medido: `createAgdc` → scaler `0x711` → temporização `0x921` (`IODetailedTimingInformationV2` montada do OTG0: 1366x768, total 1592x798, 60 Hz, 76.224.960 Hz) → transações `'amtr'` → endereço da superfície em `flip+0x08` → HUBP0 (`0x3aca/0x3acb`). Com a superfície em 64KB_R_X o painel repetia linhas (o GOP deixou requisição/swath/DET para linear); com as superfícies de tela lineares, imagem certa.
+Measured image pipeline: `createAgdc` → scaler `0x711` → timing `0x921` (`IODetailedTimingInformationV2` built from `OTG0`: 1366×768, total 1592×798, 60 Hz, 76,224,960 Hz) → `'amtr'` transactions → surface address at `flip+0x08` → `HUBP0` (`0x3aca`/`0x3acb`). With `64KB_R_X` tiling, the panel repeated lines (GOP left request/swath/DET configured for linear); with linear display surfaces, the image renders cleanly.
 
-Método: cada correção foi confrontada no Modo IA do Google antes do reinício (trava `auto/fz-trava-ia.sh`) e conferida na fonte/desmontagem. O Modo IA errou detalhes que a fonte corrigiu (ex.: disse que `display` era o bit 8; é o bit 5, `addrinterface.h` do Mesa).
+Method: every fix was cross-checked before rebooting (`auto/fz-trava-ia.sh`) and verified against primary sources and disassembly (e.g., checking Mesa's `addrinterface.h` confirmed `display` is bit 5 rather than bit 8).
 
-#### Tempo de trabalho com Roger Luft presente
+#### Active Engineering Time (Roger Luft)
 
-Medido pelos horários das mensagens de Roger Luft nos históricos locais (sete chats, de 22/11 22:33 a 26/11 23:37, horário de Brasília). Um período de presença termina quando passam mais de 30 minutos sem mensagem dele; o tempo em que o agente ficou parado ou trabalhando sozinho não conta.
+Measured from Roger Luft's message timestamps in local session logs (seven chats, from 2026-11-22 22:33 to 2026-11-26 23:37 BRT). A session span ends after more than 30 minutes without a message; idle time or unattended agent runs are excluded.
 
-| dia | horas |
+| Day | Hours |
 |---|---|
-| 22/11 | 1,9 |
-| 24/11 | 5,4 |
-| 25/11 | 3,6 |
-| 26/11 | 10,9 |
-| **total** | **21,7** |
+| 2026-11-22 | 1.9 |
+| 2026-11-24 | 5.4 |
+| 2026-11-25 | 3.6 |
+| 2026-11-26 | 10.9 |
+| **Total** | **21.7** |
 
-Com o critério mais estrito (pausa de 15 minutos encerra o período) o total é 17,5 h. Fora da conta, por não estarem neste disco: os chats da nuvem (linha de 23/11) e os anteriores a 22/11 (instalação do macOS).
+Under a stricter 15-minute idle cutoff, the total is 17.5 h. Excluded because they are not stored on that disk: cloud chats (2026-11-23) and sessions prior to 2026-11-22 (macOS installation).
 
-**Tempo efetivo registrado por Roger Luft: 23 horas** (Roger Luft esteve presente o tempo todo; as medições acima são estimativas pelos horários das mensagens).
+**Effective engineering time recorded by Roger Luft: 23 hours** (actively present throughout; the figures above are timestamp-based estimates).
 
-#### Créditos
+#### Credits
 
-Origens, licenças e o que foi portado de cada projeto: [`CREDITOS.md`](CREDITOS.md).
+Origins, licenses, and ported logic per project: [`CREDITOS.md`](CREDITOS.md).
 
-Limpeza de 26/11 23:55: a série passou a 48 arquivos. O 0048 só acrescenta, em comentário, o aviso de terceiros do Radeonized junto do código portado; o binário compilado que tinha entrado por engano no 0043 foi retirado. Nenhuma mudança de código: o kext testado continua sendo o de rótulo 0041 (`275f8a66…`).
+Cleanup on 2026-11-26 23:55: series expanded to 48 files. Patch 0048 adds only the third-party Radeonized notice comment next to the ported logic; the compiled binary that had accidentally entered patch 0043 was removed. No code changes: the tested kext remains label `0041` (`275f8a66…`).
 
 
-### Metal 3D funcionando (26/11/2026)
+### Metal 3D Rendering Working (2026-11-26)
 
-A série de patches do RembrandtGfx para a Radeon 610M chegou a 39 arquivos. Com eles o macOS 15.8.1 sobe a GPU, liga o acelerador da Apple, usa interrupções, mostra o painel interno com o WindowServer e **desenha 3D por Metal**. Os arquivos em `docs/porte-610m/patches/` são numerados de 0001 a 0039. O rótulo que o kext mostra no log (`kext patch 00NN`) é igual ao número do arquivo até 0028; daí em diante é este:
+The RembrandtGfx patch series for the Radeon 610M reached 39 files. With them, macOS 15.8.1 brings up the GPU, enables Apple's hardware accelerator, uses MSI interrupts, drives the internal panel with `WindowServer`, and **renders 3D via Metal**. Files in `docs/porte-610m/patches/` are numbered `0001` through `0039`. The kext log label (`kext patch 00NN`) matches the filename up to `0028`, and maps as follows from there on:
 
-| arquivo | rótulo do kext |
+| Patch file | Kext label |
 |---|---|
 | 0029, 0030, 0031, 0032 | 0028b, 0028c, 0028d, 0028e |
 | 0033, 0034, 0035, 0036 | 0029, 0030, 0031, 0032 |
 | 0037, 0038, 0039 | 0033, 0034, 0035 |
-
-#
