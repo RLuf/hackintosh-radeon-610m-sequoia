@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
 # bytecode Python e metadados do macOS
 __pycache__/
 *.pyc

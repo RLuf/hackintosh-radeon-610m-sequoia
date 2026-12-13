@@ -1,12 +1,15 @@
 #!/bin/bash
-# Recompila o driver de vídeo com todos os patches e deixa no CATREC o que o sistema novo precisa:
-# kext, patches, ferramentas e o pacote do Wi-Fi USB MediaTek (MT7601U, 148f:7601).
-# O CATREC é a partição FAT do SSD, visível nos dois sistemas (15.8.3 e 15.8.1).
-# Uso: bash setup/prepara-catrec.sh   (de dentro da pasta que tem patches, setup e tools-fzmacinstall)
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+# Rebuilds the video driver with all the patches and leaves on CATREC what the new system needs:
+# kext, patches, tools and the MediaTek USB Wi-Fi package (MT7601U, 148f:7601).
+# CATREC is the FAT partition of the SSD, visible in both systems (15.8.3 and 15.8.1).
+# Usage: bash setup/prepara-catrec.sh   (from inside the folder that has patches, setup and tools-fzmacinstall)
 set -euo pipefail
 P=$(cd "$(dirname "$0")/.." && pwd)
 C=/Volumes/CATREC/fzmac
-[ -d "$C" ] || { echo "CATREC não está montado"; exit 1; }
+[ -d "$C" ] || { echo "CATREC is not mounted"; exit 1; }
 bash "$P/setup/build-mac.sh" "$P/patches" 2>&1 | tail -8
 D=$C/porte-610m
 rm -rf "$D/kext-5patches" "$D/patches" "$D/setup" "$D/tools-fzmacinstall"
@@ -17,7 +20,7 @@ mkdir -p "$C/wifi"
 cd "$C/wifi"
 api=https://api.github.com/repos/chris1111/D-LinkUtility-Package/releases/tags/V11
 for u in $(curl -fsSL "$api" | awk -F'"' '/browser_download_url/{print $4}'); do
-  echo "baixando $u"
+  echo "downloading $u"
   curl -fsSLO "$u"
 done
 ls -la "$C/wifi" "$D/kext-5patches"

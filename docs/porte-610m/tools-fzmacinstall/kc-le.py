@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-# kc-le.py: le um kext de dentro de um Kernel Collection (MH_FILESET) do macOS.
-# So leitura. Nao extrai nem altera nada do sistema; os temporarios ficam em pasta propria e somem.
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+# kc-le.py: reads a kext from inside a macOS Kernel Collection (MH_FILESET).
+# Read-only. Does not extract or change anything on the system; the temporaries stay in their own folder and go away.
 #
-# Uso:
-#   kc-le.py [--kc ARQ] [--kext NOME] syms REGEX            lista simbolos (endereco, nome)
-#   kc-le.py ... dis SIMBOLO [--calls] [--max BYTES]        desmonta a funcao; --calls mostra so o esqueleto
-#   kc-le.py ... imm HEX                                    acha um imediato de 32 bits e diz em que funcao esta
-#   kc-le.py ... around SIMBOLO HEX [N]                     N instrucoes em volta do imediato dentro da funcao
-#   kc-le.py ... kexts REGEX                                lista os kexts do KC
-#   kc-le.py ... vers [SIMBOLO]                             quem chama get_hw_revision e que versoes compara
-#   kc-le.py ... tabs [SIMBOLO] [TAM_LINHA]                 tabelas de versao lidas por um seletor (padrao
-#                                                           _gvm_get_ip_function, linhas de 0x28 bytes)
+# Usage:
+#   kc-le.py [--kc FILE] [--kext NAME] syms REGEX           lists symbols (address, name)
+#   kc-le.py ... dis SYMBOL [--calls] [--max BYTES]         disassembles the function; --calls shows only the skeleton
+#   kc-le.py ... imm HEX                                    finds a 32-bit immediate and tells which function it is in
+#   kc-le.py ... around SYMBOL HEX [N]                      N instructions around the immediate inside the function
+#   kc-le.py ... kexts REGEX                                lists the kexts of the KC
+#   kc-le.py ... vers [SYMBOL]                              who calls get_hw_revision and which versions it compares
+#   kc-le.py ... tabs [SYMBOL] [ROW_SIZE]                   version tables read by a selector (default
+#                                                           _gvm_get_ip_function, 0x28-byte rows)
 #
-# Padrao: --kc /System/Library/KernelCollections/SystemKernelExtensions.kc --kext AMDRadeonX6000HWLibs
-# Precisa de clang e objdump (ferramentas de linha de comando da Apple) para os modos dis e around.
+# Default: --kc /System/Library/KernelCollections/SystemKernelExtensions.kc --kext AMDRadeonX6000HWLibs
+# Needs clang and objdump (Apple's command line tools) for the dis and around modes.
 import bisect
 import mmap
 import os
@@ -32,7 +35,7 @@ KC_PADRAO = '/System/Library/KernelCollections/SystemKernelExtensions.kc'
 def load_commands(buf, off):
     magic, _, _, _, ncmds = struct.unpack_from('<IiiII', buf, off)
     if magic != 0xfeedfacf:
-        raise SystemExit('nao e Mach-O de 64 bits em 0x%x' % off)
+        raise SystemExit('not a 64-bit Mach-O at 0x%x' % off)
     p = off + 32
     for _ in range(ncmds):
         cmd, size = struct.unpack_from('<II', buf, p)
@@ -63,7 +66,7 @@ class Kext:
         entries = fileset(buf)
         hit = [e for e in entries if e[0] == want or e[0].endswith('.' + want)]
         if len(hit) != 1:
-            raise SystemExit('kext "%s": %d entradas no KC' % (want, len(hit)))
+            raise SystemExit('kext "%s": %d entries in the KC' % (want, len(hit)))
         self.name, self.vmaddr, self.off = hit[0]
         self.segs = []
         self.syms = {}
@@ -121,7 +124,7 @@ class Kext:
         if symbol.startswith('0x'):
             symbol = self.enclosing(int(symbol, 16))[0]
         if symbol not in self.syms:
-            raise SystemExit('simbolo nao encontrado: %s' % symbol)
+            raise SystemExit('symbol not found: %s' % symbol)
         base = self.syms[symbol]
         i = bisect.bisect_right(self.addrs, base)
         end = self.addrs[i] if i < len(self.addrs) else base + limit
@@ -190,7 +193,7 @@ def main(argv):
         else:
             args.append(a); i += 1
     if not args:
-        raise SystemExit(__doc__ or 'uso: kc-le.py syms|dis|imm|around|kexts ...')
+        raise SystemExit(__doc__ or 'usage: kc-le.py syms|dis|imm|around|kexts ...')
     with open(kc, 'rb') as f:
         buf = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
     mode = args[0]
@@ -217,9 +220,9 @@ def main(argv):
                 print('%10x %s (%s)' % (vmaddr + p - fileoff, k.label(vmaddr + p - fileoff), name))
                 n += 1
                 p = buf.find(pat, p + 1, fileoff + filesize)
-        print('ocorrencias: %d' % n)
+        print('occurrences: %d' % n)
     elif mode == 'vers':
-        # Toda funcao que chama o empacotador de versao (get_hw_revision) e as versoes que ela compara.
+        # Every function that calls the version packer (get_hw_revision) and the versions it compares.
         target = k.syms[args[1] if len(args) > 1 else '_get_hw_revision']
         callers = {}
         for name, vmaddr, _, fileoff, filesize in k.segs:
@@ -245,20 +248,20 @@ def main(argv):
                     out.append(ver(int(m.group(1), 16)) + ('' if nxt in ('je', 'jne') else '(' + nxt + ')'))
                 m = re.match(r'^addl \$0x(ff[0-9a-f]{6}), %e', text)
                 if m:
-                    out.append('faixa-de:' + ver((-int(m.group(1), 16)) & 0xffffffff))
+                    out.append('range-from:' + ver((-int(m.group(1), 16)) & 0xffffffff))
                 m = re.match(r'^(leal|subl) -0x([0-9a-f]+)\(%r', text)
                 if m and 0x10000 <= int(m.group(2), 16) <= 0xffffff:
-                    out.append('faixa-de:' + ver(int(m.group(2), 16)))
+                    out.append('range-from:' + ver(int(m.group(2), 16)))
                 m = re.match(r'^cmpl \$0x([0-9a-f]+), %e', text)
-                if m and int(m.group(1), 16) < 0x40 and out and out[-1].startswith('faixa-de'):
-                    out.append('ate+%d' % int(m.group(1), 16))
+                if m and int(m.group(1), 16) < 0x40 and out and out[-1].startswith('range-from'):
+                    out.append('upto+%d' % int(m.group(1), 16))
                 m = re.match(r'^movl \$0x([0-9a-f]+), %e', text)
                 if m and n + 1 < len(lines) and lines[n + 1][1].startswith('bt'):
-                    out.append('mascara:%x' % int(m.group(1), 16))
+                    out.append('mask:%x' % int(m.group(1), 16))
             print('%s [%dx]: %s' % (fn, len(callers[fn]), ' '.join(out)))
     elif mode == 'tabs':
-        # Tabelas de versao lidas por um seletor do tipo f(maj, min, rev, qual, tabela, n), como
-        # _gvm_get_ip_function: linhas de 0x28 bytes com maj, min, rev (16 bits cada) e quatro ponteiros.
+        # Version tables read by a selector of the form f(maj, min, rev, which, table, n), such as
+        # _gvm_get_ip_function: 0x28-byte rows with maj, min, rev (16 bits each) and four pointers.
         sel = args[1] if len(args) > 1 else '_gvm_get_ip_function'
         row = int(args[2], 0) if len(args) > 2 else 0x28
         target = k.syms[sel]
@@ -276,7 +279,7 @@ def main(argv):
 
         def ptr(raw):
             if raw == 0:
-                return 'NULO'
+                return 'NULL'
             for cand in (raw, raw & 0xffffffffffff, raw & 0x3fffffff):
                 name, off = k.enclosing(cand)
                 if name is not None and off == 0:
@@ -304,19 +307,19 @@ def main(argv):
                         which = int(m.group(1), 0)
                     if t.startswith('xorl %ecx, %ecx') and which is None:
                         which = 0
-                print('%s+0x%x: tabela %s, linhas %s, funcao #%s' % (
+                print('%s+0x%x: table %s, rows %s, function #%s' % (
                     fn, rel, '0x%x' % tab if tab is not None else '?', count if count is not None else '?',
                     which if which is not None else '?'))
                 if tab is None:
                     continue
                 if tab in shown:
-                    print('   (mesma tabela de %s)' % shown[tab])
+                    print('   (same table as %s)' % shown[tab])
                     continue
                 shown[tab] = fn
                 for i in range(count if count is not None else 16):
                     off = k.vm2off(tab + i * row)
                     if off is None:
-                        print('   linha %d fora do kext' % i)
+                        print('   row %d outside the kext' % i)
                         break
                     maj, mnr, rev = struct.unpack_from('<HHH', buf, off)
                     ptrs = struct.unpack_from('<%dQ' % ((row - 8) // 8), buf, off + 8)
@@ -325,7 +328,7 @@ def main(argv):
                     print('   %d.%d.%d  %s' % (maj, mnr, rev, '  '.join(ptr(x) for x in ptrs)))
     elif mode in ('dis', 'around'):
         base, real, got, lines = disasm(k, args[1], int(opts['--max'], 0))
-        print('%s em 0x%x, %d bytes (lidos %d)' % (k.label(base), base, real, got))
+        print('%s at 0x%x, %d bytes (read %d)' % (k.label(base), base, real, got))
         if mode == 'around':
             needle = '$0x%x' % int(args[2], 16)
             span = int(args[3]) if len(args) > 3 else 12
@@ -345,7 +348,7 @@ def main(argv):
                     continue
                 print('%6x: %s' % (rel, text))
     else:
-        raise SystemExit('modo desconhecido: ' + mode)
+        raise SystemExit('unknown mode: ' + mode)
 
 
 if __name__ == '__main__':

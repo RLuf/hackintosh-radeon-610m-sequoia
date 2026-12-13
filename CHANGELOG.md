@@ -1,10 +1,16 @@
-🌐 **English** · [Português (Brasil)](CHANGELOG.pt-BR.md)
-
+<!-- SPDX-License-Identifier: GPL-2.0-only | Copyright (C) 2026 Roger Luft <https://github.com/RLuf> | https://github.com/RLuf/hackintosh-radeon-610m-sequoia -->
 # Changelog
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### English-only repository and authorship notices (2026-12-13)
+
+- The repository is in English. The installer is `installer/install-610m.sh` (`--apply`, `--undo`, confirm with `YES`), `installer/check-610m.sh` and `installer/radeon610m.py` (`detect`, `rom`, `config --dry-run`). The old `--aplicar`/`--desfazer` options are still accepted and `--undo` reads backups written by v0041. The generated ROM and `config.plist` are byte-identical to v0041 (ROM sha256 `d4080aa3…` on the Lenovo 82X5).
+- `CREDITOS.md` is now `CREDITS.md`; the Portuguese copies of the README, changelog, credits and install guide were retired.
+- Every source file, script and patch carries the copyright notice of the 610M port (`Copyright (C) 2026 Roger Luft`, `SPDX-License-Identifier: GPL-2.0-only`); the 48 patches are authored `Roger Luft` and their messages are in English, with the diffs unchanged. New [`AUTHORS.md`](AUTHORS.md).
+- The `Radeon610M-<version>.zip` release package now carries `LICENSE`, `LICENSE.amdgpu`, `CREDITS.md` and `AUTHORS.md` next to the driver and the installer.
 
 ### GPU-Composited Display (2026-11-26, 23:19)
 
@@ -45,7 +51,7 @@ Under a stricter 15-minute idle cutoff, the total is 17.5 h. Excluded because th
 
 #### Credits
 
-Origins, licenses, and ported logic per project: [`CREDITOS.md`](CREDITOS.md).
+Origins, licenses, and ported logic per project: [`CREDITS.md`](CREDITS.md).
 
 Cleanup on 2026-11-26 23:55: series expanded to 48 files. Patch 0048 adds only the third-party Radeonized notice comment next to the ported logic; the compiled binary that had accidentally entered patch 0043 was removed. No code changes: the tested kext remains label `0041` (`275f8a66…`).
 

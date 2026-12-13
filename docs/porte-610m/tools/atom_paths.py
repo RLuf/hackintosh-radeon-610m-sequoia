@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
 """Read-only: display paths, eDP info and ext display connection info from an ATOM ROM."""
 import struct, sys, json
 img = open(sys.argv[1], 'rb').read()

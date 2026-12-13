@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
 """dcn_fielddiff.py A_sh_mask.h B_sh_mask.h: fields (REG__FIELD_MASK) present in both with different masks,
 plus counts of fields only in one side. Stand-in for the missing scripts/dcn-fielddiff.py."""
 import re, sys

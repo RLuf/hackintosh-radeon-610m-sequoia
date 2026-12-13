@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
 """fwhdr.py FILE...: common amdgpu firmware header (amdgpu_ucode.h common_firmware_header)."""
 import struct, sys, hashlib
 for f in sys.argv[1:]:

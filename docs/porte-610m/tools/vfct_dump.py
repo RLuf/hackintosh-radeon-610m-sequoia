@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
 """Read-only dump of an ACPI VFCT table: images, PCIR, ATOM master data table."""
 import struct, sys
 NAMES = """utilitypipeline multimedia_info smc_dpm_info sw_datatable3 firmwareinfo sw_datatable5 lcd_info sw_datatable7

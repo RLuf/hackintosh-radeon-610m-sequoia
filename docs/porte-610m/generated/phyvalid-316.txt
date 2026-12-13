@@ -1,6 +1,9 @@
-// A) ingenuo: dpcs_4_2_3 + dcn_3_1_6 (inclui os nomes DCIO_UNIPHY0/5_UNIPHY_MACRO_CNTL_RESERVEDn = buracos do PHY). NAO USAR sem medir.
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+// Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+// A) naive: dpcs_4_2_3 + dcn_3_1_6 (includes the names DCIO_UNIPHY0/5_UNIPHY_MACRO_CNTL_RESERVEDn = PHY holes). DO NOT USE without measuring.
 0xffffffff, 0x03ffffff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xff000000, 0xffffffff, 0x0003ffff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xffff0000, 0xffffffff, 0x000003ff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xffffff00, 0xffffffff, 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xffffffff, 0x03ffffff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xff000000, 0xffffffff, 0x0003ffff
-// palavras diferentes do upstream: [0, 1, 33, 34, 35]
-// B) conservador: igual, sem DCIO_UNIPHY0/5_UNIPHY_MACRO_CNTL_RESERVEDn (novos no cabecalho 3.1.6)
+// words that differ from upstream: [0, 1, 33, 34, 35]
+// B) conservative: same, without DCIO_UNIPHY0/5_UNIPHY_MACRO_CNTL_RESERVEDn (new in the 3.1.6 header)
 0xff33ff00, 0x007f7fff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xff000000, 0xffffffff, 0x0003ffff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xffff0000, 0xffffffff, 0x000003ff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xffffff00, 0xffffffff, 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xffffffff, 0x03ffffff, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000800, 0x00000000
-// palavras diferentes do upstream: [(1, '0x777fff', '0x7f7fff')]
+// words that differ from upstream: [(1, '0x777fff', '0x7f7fff')]

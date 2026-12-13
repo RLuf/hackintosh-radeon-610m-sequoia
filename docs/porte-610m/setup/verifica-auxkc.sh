@@ -1,14 +1,17 @@
 #!/bin/bash
-# Confere se o AuxiliaryKernelExtensions.kc do sistema está íntegro. Só leitura no arquivo do sistema:
-# a cópia nova é gerada em /tmp e comparada. Saída curta, para caber na leitura pela ponte.
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+# Checks whether the system's AuxiliaryKernelExtensions.kc is intact. Read only on the system file:
+# the new copy is generated in /tmp and compared. Short output, to fit in the read through the bridge.
 F=/Library/KernelCollections/AuxiliaryKernelExtensions.kc
 N=/tmp/aux-novo.kc
-echo "== arquivo do sistema"
+echo "== system file"
 stat -f '%Sm | %z bytes' "$F"
 shasum -a 256 "$F" | cut -c1-64
-echo "== o sistema consegue ler a colecao?"
+echo "== can the system read the collection?"
 kmutil inspect -A "$F" 2>&1 | grep -i -E 'highpoint|error|invalid|fail' | head -6 | cut -c1-170
-echo "== colecao nova gerada a partir de /Library/Extensions"
+echo "== new collection generated from /Library/Extensions"
 rm -f "$N"
 kmutil create -n aux -a x86_64 -A "$N" -r /Library/Extensions \
   -B /System/Library/KernelCollections/BootKernelExtensions.kc \
@@ -16,11 +19,11 @@ kmutil create -n aux -a x86_64 -A "$N" -r /Library/Extensions \
 if [ -f "$N" ]; then
   stat -f '%z bytes' "$N"
   shasum -a 256 "$N" | cut -c1-64
-  cmp -l "$F" "$N" 2>/dev/null | wc -l | awk '{print "bytes diferentes: " $1}'
-  cmp -l "$F" "$N" 2>/dev/null | head -1 | awk '{printf "primeira diferenca na posicao %d\n", $1}'
-  cmp -l "$F" "$N" 2>/dev/null | tail -1 | awk '{printf "ultima diferenca na posicao %d\n", $1}'
+  cmp -l "$F" "$N" 2>/dev/null | wc -l | awk '{print "differing bytes: " $1}'
+  cmp -l "$F" "$N" 2>/dev/null | head -1 | awk '{printf "first difference at position %d\n", $1}'
+  cmp -l "$F" "$N" 2>/dev/null | tail -1 | awk '{printf "last difference at position %d\n", $1}'
 fi
-echo "== esta colecao esta carregada agora?"
+echo "== is this collection loaded now?"
 kmutil showloaded 2>/dev/null | grep -i -c highpoint
-echo "== o que o sistema registrou sobre ela"
+echo "== what the system logged about it"
 log show --last 16h --style compact --predicate 'process == "kernelmanagerd"' 2>/dev/null | grep -i -E 'aux' | tail -4 | cut -c1-190

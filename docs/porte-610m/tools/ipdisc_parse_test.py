@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""Teste em espaço de usuário do ipdisc.cpp (marco M1 do porte 610M) e decodificador da tabela de IPs.
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+# Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+"""User-space test of ipdisc.cpp (milestone M1 of the 610M port) and decoder of the IP table.
 
-Recorta do ipdisc.cpp real as constantes, os auxiliares com checagem de limites, mmCopy() (a
-leitura por MM_INDEX/MM_DATA) e parse(), compila esse trecho com ASan + UBSan e roda:
-  1. mmCopy() sobre um banco de registros falso que emula MM_INDEX / MM_INDEX_HI / MM_DATA e anota
-     cada escrita: só os registros 0 e 6 podem ser escritos, os dois têm de voltar ao valor
-     inicial, e o número de leituras de MM_DATA tem de ser o esperado (parada antecipada);
-  2. tabelas sintéticas válidas (bases de 32 e de 64 bits) com a saída esperada linha a linha;
-  3. tabelas corrompidas de propósito (assinatura, checksum, tamanhos, offsets, contagens);
-  4. mutações aleatórias, com e sem os checksums recalculados.
-Qualquer acesso fora da cópia de 10 KB derruba o teste (ASan).
+Cuts out of the real ipdisc.cpp the constants, the bounds-checked helpers, mmCopy() (the
+read through MM_INDEX/MM_DATA) and parse(), compiles that slice with ASan + UBSan and runs:
+  1. mmCopy() over a fake register bank that emulates MM_INDEX / MM_INDEX_HI / MM_DATA and records
+     every write: only registers 0 and 6 may be written, both have to return to their initial
+     value, and the number of MM_DATA reads has to be the expected one (early stop);
+  2. valid synthetic tables (32-bit and 64-bit bases) with the expected output line by line;
+  3. tables corrupted on purpose (signature, checksum, sizes, offsets, counts);
+  4. random mutations, with and without the checksums recomputed.
+Any access outside the 10 KB copy brings the test down (ASan).
 
-Uso:
-  ipdisc_parse_test.py CAMINHO/src/RembrandtGfx/ipdisc.cpp [iteracoes]
-  ipdisc_parse_test.py CAMINHO/src/RembrandtGfx/ipdisc.cpp --decode ARQUIVO.bin
-      decodifica um binário de descoberta real (por exemplo o debugfs amdgpu_discovery do Linux)
-      com o mesmo parse() do kext e imprime as linhas "probe:" que o kext imprimiria;
-  ipdisc_parse_test.py CAMINHO/src/RembrandtGfx/ipdisc.cpp --write-sample ARQUIVO.bin
-      grava a tabela sintética válida usada nos testes.
+Usage:
+  ipdisc_parse_test.py PATH/src/RembrandtGfx/ipdisc.cpp [iterations]
+  ipdisc_parse_test.py PATH/src/RembrandtGfx/ipdisc.cpp --decode FILE.bin
+      decodes a real discovery binary (for example the Linux amdgpu_discovery debugfs)
+      with the same parse() as the kext and prints the "probe:" lines the kext would print;
+  ipdisc_parse_test.py PATH/src/RembrandtGfx/ipdisc.cpp --write-sample FILE.bin
+      writes the valid synthetic table used in the tests.
 """
 import os
 import pathlib
@@ -396,30 +399,30 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     code = pathlib.Path(sys.argv[1]).read_text()
-    # constantes, gBin/gLen, inBin/le16/le32/byteSum, mmCopy() e parse(): tudo o que não depende do IOKit
+    # constants, gBin/gLen, inBin/le16/le32/byteSum, mmCopy() and parse(): everything that does not depend on IOKit
     piece = cut(code, 'constexpr uint32_t RegMemSize', 'uint32_t dataU32(')
-    # uint64_t é 'unsigned long long' na compilação do kernel (alvo macOS) e 'unsigned long' no Linux
+    # uint64_t is 'unsigned long long' in the kernel build (macOS target) and 'unsigned long' on Linux
     piece = piece.replace('void parse(uint64_t pos)', 'void parse(unsigned long long pos)')
     assert 'unsigned long long pos' in piece and 'void mmCopy(' in piece
     with tempfile.TemporaryDirectory(prefix='ipdisc-parse-test-') as directory:
         build = pathlib.Path(directory)
         (build / 'slice.inc').write_text(piece)
         (build / 'harness.cpp').write_text(HARNESS)
-        # a árvore do M3 em diante guarda a lista de IPs para a checagem prévia do estágio 3
+        # the tree from M3 onwards keeps the IP list for the stage 3 preflight check
         flags = (['-DHAVE_IPREC'] if 'gIpCount' in piece else []) + [
                  '-std=c++17', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-Wno-unused-const-variable',
                  '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-I' + str(build),
                  str(build / 'harness.cpp'), '-o', str(build / 'ipdisc-parse-test')]
-        # clang++ primeiro; g++ se o clang não tiver as bibliotecas dos sanitizadores (compiler-rt) instaladas
+        # clang++ first; g++ if clang does not have the sanitizer libraries (compiler-rt) installed
         candidates = [os.environ['CXX']] if os.environ.get('CXX') else ['clang++', 'g++']
         for candidate in candidates:
             result = subprocess.run(shlex.split(candidate) + flags, capture_output=True, text=True)
             if result.returncode == 0:
-                print('compilador: ' + candidate + ' (ASan + UBSan)', file=sys.stderr, flush=True)
+                print('compiler: ' + candidate + ' (ASan + UBSan)', file=sys.stderr, flush=True)
                 break
-            print(candidate + ': falhou\n' + result.stderr.strip()[-1500:], file=sys.stderr)
+            print(candidate + ': failed\n' + result.stderr.strip()[-1500:], file=sys.stderr)
         else:
-            sys.exit('nenhum compilador conseguiu gerar o teste com sanitizadores')
+            sys.exit('no compiler managed to build the test with sanitizers')
         sys.exit(subprocess.run([str(build / 'ipdisc-parse-test')] + sys.argv[2:]).returncode)
 
 
