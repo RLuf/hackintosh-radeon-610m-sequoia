@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0042] - 2026-12-13
+
+### Version 0042
+
+- Patch `0050`: the kext log label is `0042` and the stage 3 boot line names the port author (`kext patch 0042 (Radeon 610M port by Roger Luft)`). Same driver behavior as `0041`.
+- Release `v0042` ships the English installer and, inside `Radeon610M-v0042.zip`, `LICENSE`, `LICENSE.amdgpu`, `CREDITS.md` and `AUTHORS.md`.
+
 ### English-only repository and authorship notices (2026-12-13)
 
 - The repository is in English. The installer is `installer/install-610m.sh` (`--apply`, `--undo`, confirm with `YES`), `installer/check-610m.sh` and `installer/radeon610m.py` (`detect`, `rom`, `config --dry-run`). The old `--aplicar`/`--desfazer` options are still accepted and `--undo` reads backups written by v0041. The generated ROM and `config.plist` are byte-identical to v0041 (ROM sha256 `d4080aa3…` on the Lenovo 82X5).

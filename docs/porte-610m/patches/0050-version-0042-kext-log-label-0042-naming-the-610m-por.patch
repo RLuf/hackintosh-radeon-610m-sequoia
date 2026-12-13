@@ -1,0 +1,27 @@
+From 45224d834236baaa431e2b5c3bc6e352b1f7f825 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 07:42:45 -0300
+Subject: [PATCH 50/50] version 0042: kext log label 0042, naming the 610M port
+ author
+
+The stage 3 boot line of the kext log now reads 'kext patch 0042 (Radeon 610M port by Roger Luft)'. One log string; no other code change.
+---
+ src/RembrandtGfx/kern_start.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/RembrandtGfx/kern_start.cpp b/src/RembrandtGfx/kern_start.cpp
+index 09089e1..fc851fe 100644
+--- a/src/RembrandtGfx/kern_start.cpp
++++ b/src/RembrandtGfx/kern_start.cpp
+@@ -1320,7 +1320,7 @@ static uint64_t stage3_ttl_hw_init(uint64_t a, uint64_t b, uint64_t c, uint64_t
+ 	}
+ 	gStage3Armed = true;
+ 	LOG("stage 3: preflight passed, hardware init allowed");
+-	LOG("stage 3: kext patch 0041, built " __DATE__ " " __TIME__ "; forced RLC accept %s; asd %s; cam check %s; gart clean %s; utcl2 harvest %s; framebuffers %s; accelerator message 6 %s",
++	LOG("stage 3: kext patch 0042 (Radeon 610M port by Roger Luft), built " __DATE__ " " __TIME__ "; forced RLC accept %s; asd %s; cam check %s; gart clean %s; utcl2 harvest %s; framebuffers %s; accelerator message 6 %s",
+ 	    checkKernelArgument("-rmbacceptrlc") ? "ON (-rmbacceptrlc)" : "off",
+ 	    checkKernelArgument("-rmbsendasd") ? "sent (-rmbsendasd)" : "not sent",
+ 	    checkKernelArgument("-rmbcamcheck") ? "Apple's (-rmbcamcheck)" : "skipped",
+-- 
+2.51.0
+
