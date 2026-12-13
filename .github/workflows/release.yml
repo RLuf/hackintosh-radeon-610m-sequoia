@@ -72,5 +72,5 @@ jobs:
           else
             gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
               --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" \
-              --notes "RembrandtGfx.kext built by CI from docs/porte-610m/patches (48 patches). Working-state boot-args: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. To install: download Radeon610M-${TAG}.zip and follow INSTALL.md. Verify against SHA256SUMS. Radeon 610M port by Roger Luft, GPL-2.0 (LICENSE, CREDITS.md and AUTHORS.md are inside the package)."
+              --notes "RembrandtGfx.kext built by CI from docs/porte-610m/patches (49 patches). Working-state boot-args: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. To install: download Radeon610M-${TAG}.zip and follow INSTALL.md. Verify against SHA256SUMS. Radeon 610M port by Roger Luft, GPL-2.0 (LICENSE, CREDITS.md and AUTHORS.md are inside the package)."
           fi

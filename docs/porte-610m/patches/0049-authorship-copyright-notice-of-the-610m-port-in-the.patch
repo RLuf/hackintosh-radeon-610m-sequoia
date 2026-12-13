@@ -1,0 +1,194 @@
+From 63e90ac7c65f86951a1651792c0ed9c2ab259920 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 07:38:41 -0300
+Subject: [PATCH 49/49] authorship: copyright notice of the 610M port in the sources
+ and in the kext Info.plist
+
+Adds the notice 'Copyright (C) 2026 Roger Luft' (GPL-2.0-only) to ipdisc.cpp, which the port created, and a dated modification notice to every upstream source file the port changed. The kext Info.plist gains NSHumanReadableCopyright naming the 680M base driver author and the 610M port author. Comments and one Info.plist string only; no code change.
+---
+ src/RembrandtGfx/Info.plist             | 1 +
+ src/RembrandtGfx/disklog.cpp            | 3 +++
+ src/RembrandtGfx/display.cpp            | 3 +++
+ src/RembrandtGfx/firmware.cpp           | 3 +++
+ src/RembrandtGfx/fw.hpp                 | 3 +++
+ src/RembrandtGfx/golden.cpp             | 3 +++
+ src/RembrandtGfx/ipdisc.cpp             | 3 +++
+ src/RembrandtGfx/kern_start.cpp         | 3 +++
+ src/RembrandtGfx/mmio.cpp               | 3 +++
+ src/RembrandtGfx/probe.cpp              | 3 +++
+ src/RembrandtGfx/rmb.hpp                | 3 +++
+ src/RembrandtGfx/smu.cpp                | 3 +++
+ src/RembrandtGfx/tests/pci-identity.cpp | 3 +++
+ src/RembrandtGfx/umdpatch.cpp           | 3 +++
+ src/RembrandtGfx/vmwatch.cpp            | 3 +++
+ 15 files changed, 43 insertions(+)
+
+diff --git a/src/RembrandtGfx/Info.plist b/src/RembrandtGfx/Info.plist
+index 13312b2..5921250 100644
+--- a/src/RembrandtGfx/Info.plist
++++ b/src/RembrandtGfx/Info.plist
+@@ -9,6 +9,7 @@
+ <key>CFBundlePackageType</key><string>KEXT</string>
+ <key>CFBundleShortVersionString</key><string>0.1.0</string>
+ <key>CFBundleVersion</key><string>0.1.0</string>
++<key>NSHumanReadableCopyright</key><string>RembrandtGfx (Radeon 680M base driver) by caoshiyuan0211-blip. Radeon 610M (Mendocino) port Copyright (C) 2026 Roger Luft, https://github.com/RLuf/hackintosh-radeon-610m-sequoia. GPL-2.0.</string>
+ <key>IOKitPersonalities</key><dict><key>RembrandtGfx</key><dict>
+  <key>CFBundleIdentifier</key><string>com.hkvm.RembrandtGfx</string>
+  <key>IOClass</key><string>RembrandtGfx</string>
+diff --git a/src/RembrandtGfx/disklog.cpp b/src/RembrandtGfx/disklog.cpp
+index 9a21ec5..cfceafe 100644
+--- a/src/RembrandtGfx/disklog.cpp
++++ b/src/RembrandtGfx/disklog.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  Kernel message buffer → /private/var/log/rmb-msgbuf.log, fsynced every 0.5 s, appended across
+ //  boots (a hung boot's log survives the next one; reset past 32 MB).
+diff --git a/src/RembrandtGfx/display.cpp b/src/RembrandtGfx/display.cpp
+index 94ee92c..9bd3713 100644
+--- a/src/RembrandtGfx/display.cpp
++++ b/src/RembrandtGfx/display.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  DCN 3.1.2 under DAL's DCN 3.0.2 code: DAL reaches registers only through AmdDalHelper's
+ //  dalAtomRead/WriteRegister32 callbacks. Remap every 3.0.2 address whose register moved in 3.1.2
+diff --git a/src/RembrandtGfx/firmware.cpp b/src/RembrandtGfx/firmware.cpp
+index 09e702e..56d8927 100644
+--- a/src/RembrandtGfx/firmware.cpp
++++ b/src/RembrandtGfx/firmware.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  GC firmware substitution. HWLibs embeds Navi 23's signed GC microcode and hands it to the PSP,
+ //  which rejects it on Rembrandt (status 0x8000030a). Point HWLibs' firmware descriptors at the
+diff --git a/src/RembrandtGfx/fw.hpp b/src/RembrandtGfx/fw.hpp
+index e41689c..137593e 100644
+--- a/src/RembrandtGfx/fw.hpp
++++ b/src/RembrandtGfx/fw.hpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ #pragma once
+ // Firmware blobs embedded by fw.s (the set chosen by FWSET at build time).
+ #define FW_DECL(n) extern "C" const uint8_t fw_apu_##n[], fw_apu_##n##_end[];
+diff --git a/src/RembrandtGfx/golden.cpp b/src/RembrandtGfx/golden.cpp
+index 8ce781c..6bfb83c 100644
+--- a/src/RembrandtGfx/golden.cpp
++++ b/src/RembrandtGfx/golden.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  GC golden register settings for Rembrandt (GC 10.3.3) and Mendocino (GC 10.3.7), from Linux
+ //  gfx_v10_0.c. The table is picked by the GC version HWLibs read from the hardware.
+diff --git a/src/RembrandtGfx/ipdisc.cpp b/src/RembrandtGfx/ipdisc.cpp
+index 943e584..f90b60a 100644
+--- a/src/RembrandtGfx/ipdisc.cpp
++++ b/src/RembrandtGfx/ipdisc.cpp
+@@ -1,3 +1,6 @@
++// SPDX-License-Identifier: GPL-2.0-only
++// Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
++// Part of the Radeon 610M (Mendocino, 1002:1506) macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  ipdisc.cpp: 610M port, milestone M1. Probe of the Radeon 610M "Mendocino" (1002:1506).
+ //
+diff --git a/src/RembrandtGfx/kern_start.cpp b/src/RembrandtGfx/kern_start.cpp
+index 6210590..09089e1 100644
+--- a/src/RembrandtGfx/kern_start.cpp
++++ b/src/RembrandtGfx/kern_start.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  RembrandtGfx: makes Apple's Navi 23 driver stack run on the Radeon 680M (Rembrandt APU).
+ //
+diff --git a/src/RembrandtGfx/mmio.cpp b/src/RembrandtGfx/mmio.cpp
+index 5f9bac8..f697a86 100644
+--- a/src/RembrandtGfx/mmio.cpp
++++ b/src/RembrandtGfx/mmio.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  Direct access to the 680M's register aperture, for the parts we drive ourselves.
+ //
+diff --git a/src/RembrandtGfx/probe.cpp b/src/RembrandtGfx/probe.cpp
+index 0a8af90..2c2e800 100644
+--- a/src/RembrandtGfx/probe.cpp
++++ b/src/RembrandtGfx/probe.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  VRAM probes. The accelerator's VRAM heap comes up empty on the 680M ("Failed to allocate ...
+ //  0 free memory remaining"), so log what the framebuffer and AMDHWMemory derive VRAM from.
+diff --git a/src/RembrandtGfx/rmb.hpp b/src/RembrandtGfx/rmb.hpp
+index 771ef50..03a449c 100644
+--- a/src/RembrandtGfx/rmb.hpp
++++ b/src/RembrandtGfx/rmb.hpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  RembrandtGfx shared declarations.
+ //
+diff --git a/src/RembrandtGfx/smu.cpp b/src/RembrandtGfx/smu.cpp
+index 9deb600..3e087df 100644
+--- a/src/RembrandtGfx/smu.cpp
++++ b/src/RembrandtGfx/smu.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  SMU shim. HWLibs' SMU SWIP only knows SMU 9.0/11.0 (dGPU PowerPlay, VBIOS pptables). The 680M
+ //  has SMU 13.0.1, which already runs and manages clocks/power on its own. We replace the SWIP
+diff --git a/src/RembrandtGfx/tests/pci-identity.cpp b/src/RembrandtGfx/tests/pci-identity.cpp
+index db7d0db..1b03379 100644
+--- a/src/RembrandtGfx/tests/pci-identity.cpp
++++ b/src/RembrandtGfx/tests/pci-identity.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ #include <cstdint>
+ #include <cstdio>
+ #include <cstdlib>
+diff --git a/src/RembrandtGfx/umdpatch.cpp b/src/RembrandtGfx/umdpatch.cpp
+index 206d26a..a4d8e30 100644
+--- a/src/RembrandtGfx/umdpatch.cpp
++++ b/src/RembrandtGfx/umdpatch.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  Finder/zip/exe icon scramble: Apple's AMDRadeonX6000MTLDriver (dyld shared cache) gives every
+ //  64KB-swizzled surface a pipe/bank XOR (addrlib Gfx10 HwlComputePipeBankXor), and the managed
+diff --git a/src/RembrandtGfx/vmwatch.cpp b/src/RembrandtGfx/vmwatch.cpp
+index 486f875..3db2ee0 100644
+--- a/src/RembrandtGfx/vmwatch.cpp
++++ b/src/RembrandtGfx/vmwatch.cpp
+@@ -1,3 +1,6 @@
++// Modified in 2026 for the Radeon 610M (Mendocino, 1002:1506) macOS port.
++// Modifications Copyright (C) 2026 Roger Luft <https://github.com/RLuf>, GPL-2.0-only.
++// https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+ //
+ //  VM fault watchdog: polls GCVM_L2_PROTECTION_FAULT_STATUS and, on a new fault, walks the faulting
+ //  VMID's page tables through BAR0 and logs every level, to see which entry has a bad address.
+-- 
+2.51.0
+

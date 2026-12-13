@@ -9,7 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The repository is in English. The installer is `installer/install-610m.sh` (`--apply`, `--undo`, confirm with `YES`), `installer/check-610m.sh` and `installer/radeon610m.py` (`detect`, `rom`, `config --dry-run`). The old `--aplicar`/`--desfazer` options are still accepted and `--undo` reads backups written by v0041. The generated ROM and `config.plist` are byte-identical to v0041 (ROM sha256 `d4080aa3…` on the Lenovo 82X5).
 - `CREDITOS.md` is now `CREDITS.md`; the Portuguese copies of the README, changelog, credits and install guide were retired.
-- Every source file, script and patch carries the copyright notice of the 610M port (`Copyright (C) 2026 Roger Luft`, `SPDX-License-Identifier: GPL-2.0-only`); the 48 patches are authored `Roger Luft` and their messages are in English, with the diffs unchanged. New [`AUTHORS.md`](AUTHORS.md).
+- Every source file, script and patch carries the copyright notice of the 610M port (`Copyright (C) 2026 Roger Luft`, `SPDX-License-Identifier: GPL-2.0-only`); the 48 patches are authored `Roger Luft` and their messages are in English, with the diffs unchanged.
+- Patch `0049` puts the notice inside the driver: `ipdisc.cpp` and every upstream source file the port changed carry it, and the kext `Info.plist` gains `NSHumanReadableCopyright` naming the 680M base driver author and the 610M port author. Comments and one `Info.plist` string only; no code change. New [`AUTHORS.md`](AUTHORS.md).
 - The `Radeon610M-<version>.zip` release package now carries `LICENSE`, `LICENSE.amdgpu`, `CREDITS.md` and `AUTHORS.md` next to the driver and the installer.
 
 ### GPU-Composited Display (2026-11-26, 23:19)
