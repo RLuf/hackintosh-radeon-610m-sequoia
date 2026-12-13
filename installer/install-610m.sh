@@ -106,8 +106,11 @@ fi
 # ---------------------------------------------------------------- machine
 step "Machine"
 VER=$(sw_vers -productVersion)
-if [ "$VER" = 15.8.1 ]; then ok "macOS $VER"
-else warn "macOS $VER: the driver is built for macOS 15.8.1. If it does not boot, the way back is --undo or the USB stick."; fi
+case $VER in
+  15.8.1) ok "macOS $VER" ;;
+  15.8.3) warn "macOS $VER: the driver is built from 15.8.1 (24H32) binaries; its hooks resolve on 15.8.3 (24H241) and acceleration on 15.8.3 is being validated. If it does not boot, the way back is --undo or the USB stick." ;;
+  *) warn "macOS $VER: the driver is built for macOS 15.8.1. If it does not boot, the way back is --undo or the USB stick." ;;
+esac
 
 python3 -I "$PY" detect --save-vfct "$W/VFCT.bin" --path-out "$W/gpu-path" | sed 's/^/   /' || true
 if [ -z "$GPU" ]; then

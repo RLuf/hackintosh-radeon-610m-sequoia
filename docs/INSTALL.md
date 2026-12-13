@@ -120,7 +120,7 @@ The installer uses 2048 MB, the Lenovo 82X5 BIOS value. If your BIOS reserves an
 List partitions with `diskutil list`, find the `EFI` partition of the disk with OpenCore and pass it: `--efi disk0s1`.
 
 **macOS is not 15.8.1**
-The driver adapts Apple binaries measured on 15.8.1. On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
+The driver adapts Apple binaries measured on 15.8.1. Its hooks resolve on 15.8.3 (24H241), where acceleration is being validated. On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
 
 ---
 
