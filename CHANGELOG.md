@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Version 0043: PCI revision C2 (Ryzen 3 7320U)
+
+- Patch `0051`: revision `C2` of `1002:1506` is presented as `C1`, the revision of the 610M measured with full acceleration on the Lenovo 82X5. In issue #3 (Asus Vivobook Go 14 E1404FA, Ryzen 3 7320U, macOS 15.8.3 `24H241`) the probe read revision `C2` and Apple's TTL rejected the device before `ttlSetDeviceCapabilityEntry` (`ttl_initialize = 1`, `TTL::initialize() Failed! Error code: 0xe00002c7`): the accelerator never attached and macOS reported no Metal. `02` still maps to `C7`, `C1` is kept unless `-rmbrevc7`, other devices and revisions are untouched; `-rmbnorevc2` keeps `C2`. Kext log label `0043`.
+- `tests/pci-identity.cpp` covers `C2`; the release workflow now runs `scripts/test-pci-identity.py` after the build.
+- `install-610m.sh` names macOS 15.8.3 as the version under validation instead of the generic warning.
+
 ## [v0042] - 2026-12-13
 
 ### Version 0042
