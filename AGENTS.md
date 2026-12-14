@@ -17,4 +17,4 @@ The Radeon 610M (Mendocino, `1002:1506`) port of RembrandtGfx for macOS Sequoia.
 
 - Every relevant change updates `AGENTS.md`, `CHANGELOG.md` and `README.md`.
 - Pull requests ask for reviews from Jules, GitHub Copilot and Gemini Code Assist.
-- Releases are tags `vNNNN` (e.g. `v0043`) created only by the maintainer.
+- Releases are tags `vNNNN` (e.g. `v0044`) created only by the maintainer. A release that changes only `third_party/` or the installer keeps the kext log label.

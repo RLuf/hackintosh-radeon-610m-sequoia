@@ -45,7 +45,10 @@ cd installer
 bash install-610m.sh            # check only, writes nothing
 bash install-610m.sh --apply    # install (with backup)
 bash install-610m.sh --undo     # restore the previous EFI
+bash install-610m.sh --power --apply   # also install the CPU power module (Ryzen 5 7520U only)
 ```
+
+From `v0044` the package also carries `MendocinoPowerManagement.kext` (CPU idle C1/C2 for the Ryzen 5 7520U, by HarveyYasuo, GPL-2.0), installed only with `--power`.
 
 ---
 

@@ -5,7 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### CPU power module (branch `claude/energia-mendocino-ideapad`, no release)
+## [v0044] - 2026-12-14
+
+### Version 0044: optional CPU power module (MendocinoPowerManagement)
+
+The video driver is unchanged (kext log label still `0043`).
 
 - `third_party/mendocino/`: source of **MendocinoPowerManagement** 0.4.2 (CPU idle C1 MWAIT and opt-in C2 SystemIO for the Ryzen 5 7520U / Mendocino, family 17h model A0h), copied unchanged from [HarveyYasuo/hp-14-em0021la-sequoia](https://github.com/HarveyYasuo/hp-14-em0021la-sequoia) at commit `5a4cae7`, GPL-2.0. The kext driver itself is unchanged.
 - `Release` workflow: builds `MendocinoPowerManagement.kext` with the same MacKernelSDK and Lilu 1.7.2 as RembrandtGfx, puts it in the `Radeon610M` package and publishes `MendocinoPowerManagement-<tag>.zip` with its line in `SHA256SUMS`.
