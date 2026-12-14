@@ -4,8 +4,9 @@ name: Release
 # Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
 # Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
 #
-# Builds RembrandtGfx.kext with the patches in docs/porte-610m/patches
-# on a macOS runner and publishes the finished kext in a release.
+# Builds RembrandtGfx.kext with the patches in docs/porte-610m/patches, plus
+# MendocinoPowerManagement.kext from third_party/mendocino, on a macOS runner
+# and publishes both in a release.
 on:
   pull_request:
   push:
@@ -39,19 +40,30 @@ jobs:
       - name: Test the PCI identity hooks (device ID and revision)
         run: cd ~/fzdrv/src/mendocino && python3 scripts/test-pci-identity.py
 
+      - name: Build the CPU power module (MendocinoPowerManagement, third_party/mendocino)
+        run: |
+          set -eu
+          make -C third_party/mendocino/MendocinoPowerManagement all \
+            MAC_KERNEL_SDK="$HOME/fzdrv/src/MacKernelSDK" LILU_ROOT="$HOME/fzdrv/src/Lilu-1.7.2/Lilu"
+          plutil -lint third_party/mendocino/MendocinoPowerManagement/MendocinoPowerManagement.kext/Contents/Info.plist
+          file third_party/mendocino/MendocinoPowerManagement/MendocinoPowerManagement.kext/Contents/MacOS/MendocinoPowerManagement
+
       - name: Package
         run: |
           set -eu
           mkdir -p dist
           cp -R ~/fzdrv/out/RembrandtGfx.kext dist/
+          cp -R third_party/mendocino/MendocinoPowerManagement/MendocinoPowerManagement.kext dist/
           # end-user package: kext + installer + guide + license and credits, in a single folder
           P="package/Radeon610M-${TAG}"
           mkdir -p "$P"
-          cp -R dist/RembrandtGfx.kext installer docs/INSTALL.md LICENSE LICENSE.amdgpu CREDITS.md AUTHORS.md "$P/"
+          cp -R dist/RembrandtGfx.kext dist/MendocinoPowerManagement.kext installer docs/INSTALL.md LICENSE LICENSE.amdgpu CREDITS.md AUTHORS.md "$P/"
           ditto -c -k --sequesterRsrc --keepParent "$P" "dist/Radeon610M-${TAG}.zip"
           cd dist
           ditto -c -k --sequesterRsrc --keepParent RembrandtGfx.kext "RembrandtGfx-${TAG}.zip"
+          ditto -c -k --sequesterRsrc --keepParent MendocinoPowerManagement.kext "MendocinoPowerManagement-${TAG}.zip"
           shasum -a 256 "RembrandtGfx-${TAG}.zip" > SHA256SUMS
+          shasum -a 256 "MendocinoPowerManagement-${TAG}.zip" >> SHA256SUMS
           shasum -a 256 "Radeon610M-${TAG}.zip" >> SHA256SUMS
           shasum -a 256 RembrandtGfx.kext/Contents/MacOS/RembrandtGfx >> SHA256SUMS
           cat SHA256SUMS
@@ -71,9 +83,9 @@ jobs:
           set -eu
           cd dist
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS --clobber
+            gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS --clobber
           else
-            gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
+            gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
               --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" \
-              --notes "RembrandtGfx.kext built by CI from docs/porte-610m/patches (51 patches). Working-state boot-args: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. To install: download Radeon610M-${TAG}.zip and follow INSTALL.md. Verify against SHA256SUMS. Radeon 610M port by Roger Luft, GPL-2.0 (LICENSE, CREDITS.md and AUTHORS.md are inside the package)."
+              --notes "RembrandtGfx.kext built by CI from docs/porte-610m/patches (51 patches). Working-state boot-args: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. To install: download Radeon610M-${TAG}.zip and follow INSTALL.md. The package also carries MendocinoPowerManagement.kext (CPU idle for the Ryzen 5 7520U / Mendocino, by HarveyYasuo, GPL-2.0), installed only with --power. Verify against SHA256SUMS. Radeon 610M port by Roger Luft, GPL-2.0 (LICENSE, CREDITS.md and AUTHORS.md are inside the package)."
           fi
