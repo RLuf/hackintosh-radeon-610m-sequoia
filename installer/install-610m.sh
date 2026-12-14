@@ -20,6 +20,8 @@
 #   --gpu-path PATH   GPU path in OpenCore, e.g. 'PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)'
 #   --vram-mb N       video memory reserved by the BIOS (UMA), in MB (default 2048)
 #   --efi DISK        EFI partition to use, e.g. disk0s1 (default: the one OpenCore booted from)
+#   --power           also install MendocinoPowerManagement.kext (CPU idle C1/C2 for the Ryzen 5 7520U,
+#                     Mendocino family 17h model A0h; macOS 15.6 to 15.8, Darwin 24.6.0)
 set -euo pipefail
 
 REPO=RLuf/hackintosh-radeon-610m-sequoia
@@ -29,7 +31,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PY=$HERE/radeon610m.py
 BACKUPS=$HOME/Radeon610M-backup
 
-MODE=check; KEXT=; VFCT=; GPU=; VRAM=2048; EFIDISK=
+MODE=check; KEXT=; VFCT=; GPU=; VRAM=2048; EFIDISK=; POWER=no; PMKEXT=
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply|--aplicar) MODE=apply ;;
@@ -39,7 +41,8 @@ while [ $# -gt 0 ]; do
     --gpu-path) GPU=$2; shift ;;
     --vram-mb) VRAM=$2; shift ;;
     --efi) EFIDISK=$2; shift ;;
-    -h|--help) sed -n '6,22p' "$0"; exit 0 ;;
+    --power) POWER=yes ;;
+    -h|--help) sed -n '6,24p' "$0"; exit 0 ;;
     *) echo "unknown option: $1 (see --help)"; exit 2 ;;
   esac
   shift
@@ -144,6 +147,25 @@ esac
 [ -f "$KEXT/Contents/MacOS/RembrandtGfx" ] || stop "$KEXT is not a RembrandtGfx.kext."
 ok "kext: $KEXT ($(shasum -a 256 "$KEXT/Contents/MacOS/RembrandtGfx" | cut -c1-16)…)"
 
+# ---------------------------------------------------------------- CPU power module (optional)
+if [ $POWER = yes ]; then
+  step "CPU power module (MendocinoPowerManagement.kext)"
+  # the kext implements C1/C2 for one processor only (family 17h, model A0h) and the pmDispatch ABI of Darwin 24.6.0
+  FAM=$(sysctl -n machdep.cpu.family 2>/dev/null || echo ?); MOD=$(sysctl -n machdep.cpu.model 2>/dev/null || echo ?)
+  [ "$FAM" = 23 ] && [ "$MOD" = 160 ] || stop "--power: this processor is family $FAM model $MOD; the module is only for family 23 (17h) model 160 (A0h), the Ryzen 5 7520U / Mendocino."
+  [ "$(uname -r)" = 24.6.0 ] || warn "kernel $(uname -r): the module is built for Darwin 24.6.0 (macOS 15.6 to 15.8); OpenCore only loads it on 24.6.0."
+  if [ -d "$HERE/../MendocinoPowerManagement.kext" ]; then PMKEXT=$HERE/../MendocinoPowerManagement.kext; else
+    [ -s "$W/SHA256SUMS" ] || curl -fsSL -o "$W/SHA256SUMS" "https://github.com/$REPO/releases/latest/download/SHA256SUMS" || stop "could not download the release SHA256SUMS."
+    PZIP=$(awk '$2 ~ /^MendocinoPowerManagement-.*\.zip$/ {print $2; exit}' "$W/SHA256SUMS")
+    [ -n "$PZIP" ] || stop "the latest release does not carry MendocinoPowerManagement; use the package that has it next to RembrandtGfx.kext."
+    curl -fsSL -o "$W/$PZIP" "https://github.com/$REPO/releases/latest/download/$PZIP" || stop "could not download $PZIP."
+    (cd "$W" && grep " $PZIP\$" SHA256SUMS | shasum -a 256 -c - >/dev/null) || stop "the downloaded $PZIP does not match SHA256SUMS."
+    mkdir -p "$W/pm"; ditto -x -k "$W/$PZIP" "$W/pm"; PMKEXT=$W/pm/MendocinoPowerManagement.kext
+  fi
+  [ -f "$PMKEXT/Contents/MacOS/MendocinoPowerManagement" ] || stop "$PMKEXT is not a MendocinoPowerManagement.kext."
+  ok "kext: $PMKEXT ($(shasum -a 256 "$PMKEXT/Contents/MacOS/MendocinoPowerManagement" | cut -c1-16)…)"
+fi
+
 # ---------------------------------------------------------------- EFI and config
 mount_efi
 cp "$OC/config.plist" "$W/config.plist"
@@ -163,6 +185,21 @@ for e in ka:
 plistlib.dump(c, open(p, 'wb'))
 PY
 fi
+if [ $POWER = yes ]; then
+  # entry right after Lilu, pinned to Darwin 24.6.0, as in the HP 14-em0021la EFI the module comes from
+  python3 -I - "$W/config.plist" <<'PY'
+import plistlib, sys
+p = sys.argv[1]; c = plistlib.load(open(p, 'rb'))
+ka = c['Kernel']['Add']
+ka[:] = [e for e in ka if e.get('BundlePath') != 'MendocinoPowerManagement.kext']
+at = next((i + 1 for i, e in enumerate(ka) if e.get('BundlePath') == 'Lilu.kext'), 0)
+ka.insert(at, {'Arch': 'x86_64', 'BundlePath': 'MendocinoPowerManagement.kext', 'Comment': 'MendocinoPowerManagement 0.4.2 (CPU idle C1/C2)',
+               'Enabled': True, 'ExecutablePath': 'Contents/MacOS/MendocinoPowerManagement', 'MaxKernel': '24.6.0',
+               'MinKernel': '24.6.0', 'PlistPath': 'Contents/Info.plist'})
+plistlib.dump(c, open(p, 'wb'))
+print('   + Kernel/Add: MendocinoPowerManagement.kext after Lilu (MinKernel = MaxKernel = 24.6.0)')
+PY
+fi
 step "Changes to config.plist"
 python3 -I "$PY" config "$W/config.plist" --rom "$W/610m-73ff-aug.rom" --gpu-path "$GPU" --dry-run | sed 's/^/  /'
 
@@ -176,7 +213,7 @@ step "Installation"
 STAMP=$(date +%Y%m%d-%H%M%S)
 B=$BACKUPS/$STAMP
 echo "   1. back up the whole EFI to $B"
-echo "   2. copy RembrandtGfx.kext$( [ $LILU = no ] && printf ' and Lilu.kext') to EFI/OC/Kexts"
+echo "   2. copy RembrandtGfx.kext$( [ $LILU = no ] && printf ', Lilu.kext')$( [ $POWER = yes ] && printf ', MendocinoPowerManagement.kext') to EFI/OC/Kexts"
 echo "   3. write config.plist with the changes above"
 printf '   Type YES to continue: '; read -r R; [ "$R" = YES ] || stop "cancelled. Nothing was written."
 mkdir -p "$B"
@@ -193,6 +230,11 @@ fi
 sudo rm -rf "$OC/Kexts/RembrandtGfx.kext"
 sudo ditto "$KEXT" "$OC/Kexts/RembrandtGfx.kext"
 ok "RembrandtGfx.kext installed"
+if [ $POWER = yes ]; then
+  sudo rm -rf "$OC/Kexts/MendocinoPowerManagement.kext"
+  sudo ditto "$PMKEXT" "$OC/Kexts/MendocinoPowerManagement.kext"
+  ok "MendocinoPowerManagement.kext installed"
+fi
 python3 -I "$PY" config "$W/config.plist" --rom "$W/610m-73ff-aug.rom" --gpu-path "$GPU" | tail -1 | sed 's/^/   /'
 sudo cp "$W/config.plist" "$OC/config.plist"
 cmp -s "$W/config.plist" "$OC/config.plist" || stop "the written config.plist does not match. Run: bash $0 --undo"

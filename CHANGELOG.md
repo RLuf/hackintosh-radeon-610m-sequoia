@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### CPU power module (branch `claude/energia-mendocino-ideapad`, no release)
+
+- `third_party/mendocino/`: source of **MendocinoPowerManagement** 0.4.2 (CPU idle C1 MWAIT and opt-in C2 SystemIO for the Ryzen 5 7520U / Mendocino, family 17h model A0h), copied unchanged from [HarveyYasuo/hp-14-em0021la-sequoia](https://github.com/HarveyYasuo/hp-14-em0021la-sequoia) at commit `5a4cae7`, GPL-2.0. The kext driver itself is unchanged.
+- `Release` workflow: builds `MendocinoPowerManagement.kext` with the same MacKernelSDK and Lilu 1.7.2 as RembrandtGfx, puts it in the `Radeon610M` package and publishes `MendocinoPowerManagement-<tag>.zip` with its line in `SHA256SUMS`.
+- `install-610m.sh --power`: also installs the module, only on family 23 model 160; adds it to `Kernel/Add` right after Lilu with `MinKernel` = `MaxKernel` = `24.6.0` (macOS 15.6 to 15.8), as in the EFI it comes from. Without `--power` nothing changes.
+
 ## [v0043] - 2026-12-13
 
 ### Version 0043: PCI revision C2 (Ryzen 3 7320U)

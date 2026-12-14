@@ -116,6 +116,9 @@ Use acidanthera's [gfxutil](https://github.com/acidanthera/gfxutil/releases): ru
 **Video memory other than 2048 MB**
 The installer uses 2048 MB, the Lenovo 82X5 BIOS value. If your BIOS reserves another size (option *UMA Frame Buffer Size*, or `sudo dmesg | grep -i "VRAM:"` on Linux), pass it, e.g. `--vram-mb 1024`.
 
+**CPU power module (optional, `--power`)**
+`bash install-610m.sh --power --apply` also installs `MendocinoPowerManagement.kext`, which lets the processor rest (C1, and C2 with the boot-arg `-rmbpmidle-c2`) when idle. It only runs on the Ryzen 5 7520U (family 23, model 160) and on macOS 15.6 to 15.8; on any other processor the installer stops before writing. `--undo` takes it out together with the rest.
+
 **"could not find the partition OpenCore booted from"**
 List partitions with `diskutil list`, find the `EFI` partition of the disk with OpenCore and pass it: `--efi disk0s1`.
 
