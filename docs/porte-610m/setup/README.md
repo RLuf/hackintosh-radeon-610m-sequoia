@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only | Copyright (C) 2026 Roger Luft <https://github.com/RLuf> | https://github.com/RLuf/hackintosh-radeon-610m-sequoia -->
+# docs/porte-610m/setup/ — build and lab scripts
+
+Two kinds of script live here. `build-mac.sh` is what anyone needs to build the driver. The others are the lab scripts of the development machine (Lenovo IdeaPad 1 `82X5`): they carry that machine's constants (the UUID of its EFI partition, the `~/fzdrv` work folder, the `CATREC` volume, `/mnt/dados/fzwork` on its Linux) and are published as the record of how each stage was armed, booted and checked. Read and adapt them before running on another machine. Script names are in Portuguese; the table gives their meaning.
+
+Scripts that need `sudo` on macOS take the password from the `FZPW` environment variable; none stores it.
+
+## Build
+
+| Script | Runs on | What it does | Usage |
+|---|---|---|---|
+| `build-mac.sh` | macOS, with Apple's command line tools | Clones upstream RembrandtGfx, MacKernelSDK (`3f75008`) and Lilu 1.7.2, checks out `87a01b5`, applies the patch series with `git am`, downloads from linux-firmware the AMD firmware files the Mendocino set asks for and builds the kext. Output: `~/fzdrv/out/RembrandtGfx.kext` and `RembrandtGfx.sha256`. The `Release` workflow calls it. | `bash build-mac.sh PATCHES_DIR` |
+| `build-marcos.sh` ("build milestones") | Linux (Deepin 25 of the development machine), with the prepared `/mnt/dados/fzwork` tree | Builds and links the kexts of milestones M1, M2 and M3 from patches `0001` to `0003` and generates the video BIOS from a `VFCT.bin`. | `bash build-marcos.sh` |
+
+## Lab scripts (development machine)
+
+| Script | Runs on | What it does | Usage |
+|---|---|---|---|
+| `arma-estagio1-1581.sh` ("arm stage 1") | macOS 15.8.1 | Arms the stage 1 test in the experiment instance `EFI/OCX` with the 5-patch kext that is on `CATREC` and starts, in the background, the installation of Apple's command line tools. | `FZPW=... bash arma-estagio1-1581.sh` |
+| `arma-estagio2-1581.sh` ("arm stage 2") | macOS 15.8.1 | Arms stage 2 in `EFI/OCX`: identity `73ff`, augmented video BIOS and `rmbstage=2`, the three together; saves the experiment `config.plist` first. `voltar` ("go back") restores the saved one. `EFI/OC` is not touched. | `FZPW=... bash arma-estagio2-1581.sh [voltar]` |
+| `compila-e-arma-1581.sh` ("build and arm") | macOS 15.8.1 | Builds the driver with `build-mac.sh`, swaps the kext of `EFI/OCX` for the new one and shows the OpenCore menu configuration and the boot variables macOS sees. | `FZPW=... bash compila-e-arma-1581.sh` |
+| `prepara-catrec.sh` ("prepare CATREC") | macOS | Rebuilds the driver with all the patches and leaves on the `CATREC` FAT partition what a new system needs: kext, patches, tools and the MediaTek USB Wi-Fi package (MT7601U). | `bash setup/prepara-catrec.sh` |
+| `instala-usbmap-xhc0-ocx.sh` ("install USB map") | macOS | Installs `USBMap-XHC0.kext` in `EFI/OCX` as it is in `EFI/OC`, and checks that `EFI/OC` did not change. `voltar` removes it. `FZ_EFI_TESTE` and `FZ_BASE` run it against a test folder instead of the real EFI. | `FZPW=... bash instala-usbmap-xhc0-ocx.sh [voltar]` |
+| `verifica-auxkc.sh` ("check AuxKC") | macOS | Checks whether the system `AuxiliaryKernelExtensions.kc` is intact: builds a new collection in `/tmp` and compares. Read-only on the system file. | `bash verifica-auxkc.sh` |
+| `verifica-pendencias-1581.sh` ("check pending items") | macOS 15.8.1 | Read-only checks left from 22 Nov 2026: wallpaper and unlock log lines and the signature of the built kext. | `bash verifica-pendencias-1581.sh` |
+| `instala-claude-mac.sh` ("install Claude on the Mac") | macOS | Installs the Claude Code CLI with its official installer and puts `~/.local/bin` in the `PATH`. | `bash instala-claude-mac.sh` |
+| `instalar-sequoia.py` ("install Sequoia") | Linux, as root | Drives `fzmacinstall.sh` ([RLuf/fzmacinstall](https://github.com/RLuf/fzmacinstall)) to write the macOS Sequoia installer to an external disk without questions: each answer is tied to the text of the question, an unknown question stops the script, and the disk is confirmed only if its serial number is the expected one. | `FZ_WORKDIR=/dir python3 instalar-sequoia.py /path/fzmacinstall.sh /dev/sdX SERIAL [log]` |
+| `sgdisk-atalho.sh` ("sgdisk shortcut") | Linux (Deepin 25) | Runs the `sgdisk` 1.0.10 of the Ubuntu build root in place of the system `sgdisk` 1.0.9, which fails with libpopt 1.19. | copy to a folder at the front of `PATH` as `sgdisk` |

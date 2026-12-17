@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Repository documentation: a README in every folder (2026-12-17)
+
+The video driver is unchanged (kext log label still `0043`).
+
+- New `README.md` in `docs/`, `third_party/`, `docs/porte-610m/`, `docs/porte-610m/patches/`, `docs/porte-610m/setup/`, `docs/porte-610m/tools/`, `docs/porte-610m/generated/`, `docs/porte-610m/patches-nuvem-2311/`, `installer/` and `tools/`: what each folder holds, what each script and tool does and how to run it.
+- `docs/porte-610m/patches/README.md` indexes the 51 patches with date, subject and the kext log label read from `kern_start.cpp` after each one. The label line exists from patch `0016` on, and patch `0018` keeps label `0017`.
+- `docs/porte-610m/tools-fzmacinstall/LEIA-ME.md` is now `README.md`, with a table of the three tools ahead of the text it already had.
+- `README.md`: the Repository Map covers every folder, the patch numbering note states where the label starts and points to the patch index, and a Related Repositories section links `RLuf/fzmacinstall` and `RLuf/fzmacscript`.
+- `docs/porte-610m/setup/build-marcos.sh`: the check of patches `0001` to `0003` goes by number; it still named the files as they were before 2026-12-13.
+- `AGENTS.md`: this repository is the reference; a backup branch and a version branch before any change, with `main` changing only by pull request; a `README.md` per folder; inconsistent information corrected when found. The line asking for reviews from Jules, GitHub Copilot and Gemini Code Assist is gone.
+- `.gitignore`: comment in English.
+
 ## [v0044] - 2026-12-14
 
 ### Version 0044: optional CPU power module (MendocinoPowerManagement)

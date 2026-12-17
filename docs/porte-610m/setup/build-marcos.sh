@@ -11,7 +11,7 @@ set -eu
 W=/mnt/dados/fzwork
 P=$W/docs/porte-610m/patches
 E=$(ls -d "$W"/evidencias/linux-amdgpu-* | tail -1)
-for f in "$P"/0001-m1-probe-1002-1506.patch "$P"/0002-m2-identidade-e-vbios.patch "$P"/0003-m3-firmware-e-gc.patch "$E"/VFCT.bin; do
+for f in "$P"/0001-*.patch "$P"/0002-*.patch "$P"/0003-*.patch "$E"/VFCT.bin; do
   [ -f "$f" ] || { echo "missing $f"; exit 1; }
 done
 rm -rf "$W/src/patches" && mkdir -p "$W/src/patches" "$W/out"

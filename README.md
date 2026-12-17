@@ -67,7 +67,7 @@ From `v0044` the package also carries `MendocinoPowerManagement.kext` (CPU idle 
 
 ## Capabilities & Milestone Matrix
 
-> **Patch numbering note:** The kext log label (`kext patch 00NN`) matches the patch filenames up to `0028`, and diverges from `0028b` onward across the **51 patch files** (`0001`–`0051`). `0047` is kext label `0041`; `0049` adds the authorship notice, `0050` sets kext label `0042` and `0051` (PCI revision `C2`, Ryzen 3 7320U) sets kext label `0043`. See [`CHANGELOG.md`](CHANGELOG.md) for the complete mapping.
+> **Patch numbering note:** The kext log label (`kext patch 00NN`) exists from patch `0016` on and follows the patch number up to `0028` (patch `0018` keeps label `0017`); it diverges from `0028b` onward across the **51 patch files** (`0001`–`0051`). `0047` is kext label `0041`; `0049` adds the authorship notice, `0050` sets kext label `0042` and `0051` (PCI revision `C2`, Ryzen 3 7320U) sets kext label `0043`. See [`docs/porte-610m/patches/README.md`](docs/porte-610m/patches/README.md) for the label after each patch and [`CHANGELOG.md`](CHANGELOG.md) for the history.
 
 | Capability | Status | Kext Label |
 |---|---|---|
@@ -138,9 +138,16 @@ OpenCore (EFI/OC)
 
 | Path | Contents |
 |---|---|
-| [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`) |
-| [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | All 51 patches in the series, applicable via `git am` onto upstream `87a01b5` |
+| [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`); options in [`installer/README.md`](installer/README.md) |
+| [`docs/porte-610m/`](docs/porte-610m/) | The port: patch series, build and lab scripts, research tools and generated tables, with an index in [`docs/porte-610m/README.md`](docs/porte-610m/README.md) |
+| [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | All 51 patches in the series, applicable via `git am` onto upstream `87a01b5`; [index](docs/porte-610m/patches/README.md) with date, subject and kext label of each |
 | [`docs/porte-610m/setup/build-mac.sh`](docs/porte-610m/setup/build-mac.sh) | Builds the kext natively on macOS 15.8.1 |
+| [`docs/porte-610m/setup/`](docs/porte-610m/setup/) | The other build script (milestones M1 to M3 on Linux) and the lab scripts that armed, booted and checked each stage on the development machine ([index](docs/porte-610m/setup/README.md)) |
+| [`docs/porte-610m/tools/`](docs/porte-610m/tools/) | Research tools: video BIOS and firmware readers, Linux register header tools, display table generators, the IP discovery parser test and the log cutter ([index](docs/porte-610m/tools/README.md)) |
+| [`docs/porte-610m/tools-fzmacinstall/`](docs/porte-610m/tools-fzmacinstall/) | Boot diagnosis, one-boot video experiment and `kc-le.py`, the reader of kexts inside a macOS Kernel Collection ([index](docs/porte-610m/tools-fzmacinstall/README.md)) |
+| [`docs/porte-610m/generated/`](docs/porte-610m/generated/) | Generated DCN 3.1.6 tables: register remap from DCN 3.0.2 and the valid PHY register bitmap ([index](docs/porte-610m/generated/README.md)) |
+| [`docs/porte-610m/patches-nuvem-2311/`](docs/porte-610m/patches-nuvem-2311/) | Four stand-alone patches of 23 and 24 Nov 2026, kept as a record ([index](docs/porte-610m/patches-nuvem-2311/README.md)) |
+| [`tools/`](tools/) | `metal-bench.swift`, the Metal compute benchmark behind the GFLOPS figure, and `fz-ciclo.sh`, the hands-free test cycle ([index](tools/README.md)) |
 | [`third_party/mendocino/`](third_party/mendocino/) | Source of MendocinoPowerManagement (CPU idle for the Ryzen 5 7520U, by HarveyYasuo), built by CI and installed with `install-610m.sh --power` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Detailed patch-by-patch changelog and kext label mapping |
 | [`CREDITS.md`](CREDITS.md) | Full origins, attributions, and license compliance audit |
@@ -159,3 +166,10 @@ OpenCore (EFI/OC)
 - **610M Port Author**: **Roger Luft** ([about.rogerluft.com.br](https://about.rogerluft.com.br/?lang=en) · [@RLuf](https://github.com/RLuf) · [GitHub Sponsors](https://github.com/sponsors/RLuf)), with `opus-fable`. Full origins and license notices: [`CREDITS.md`](CREDITS.md).
 
 Copyright (C) 2026 Roger Luft. Licensed under the [GPL-2.0](LICENSE): copies, forks and repackagings keep the copyright notices, the license and the credits ([`AUTHORS.md`](AUTHORS.md)).
+
+---
+
+## Related Repositories
+
+- [**RLuf/fzmacinstall**](https://github.com/RLuf/fzmacinstall): installer that prepares a disk with Apple's recovery and an OpenCore EFI generated for the target hardware; it installed macOS on the machine this port was developed on.
+- [**RLuf/fzmacscript**](https://github.com/RLuf/fzmacscript): legacy Mac OS X 10.6 on Proxmox VE virtual machines.
