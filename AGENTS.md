@@ -18,7 +18,7 @@ The Radeon 610M (Mendocino, `1002:1506`) port of RembrandtGfx for macOS Sequoia.
 
 - Every relevant change updates `AGENTS.md`, `CHANGELOG.md` and `README.md`.
 - This repository is the reference: it is what is built, released and tested. Before any change, read its history, its open issues and pull requests.
-- Before any change: push a backup branch of the current state (`backup/YYYY-MM-DD-context`) and work on a version branch. `main` changes only through a pull request merged by the maintainer.
+- Every release version has its own branch, `release/vNNNN` (the tag's number), kept as history, versioning and backup. Before any change, make sure the branch of the current release exists on GitHub and work on a branch for the next version. `main` changes only through a pull request.
 - The repository is in English. Every folder carries a `README.md` saying what it holds and how to use it; a new file gets its row there and starts with the license notice naming Roger Luft.
 - Inconsistent information (a file, the changelog, a README) is corrected the moment it is found, and the correction is recorded in `CHANGELOG.md`.
 - Releases are tags `vNNNN` (e.g. `v0044`) created only by the maintainer. A release that changes only `third_party/` or the installer keeps the kext log label.
