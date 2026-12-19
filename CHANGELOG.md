@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### RembrandtGfx: pipeBankXor 0 applied at rmbstage=3 (2026-12-19, issue #8, patch 0052)
+
+- `docs/porte-610m/patches/0052-*.patch`, `umdRoute()`: the `HwlComputePipeBankXor` -> 0 patch, on by default in upstream RembrandtGfx with `-rmbnoxor0` as opt-out, runs at `rmbstage=3`. Patches `0001` and `0002` had left it out in every probe stage (1, 2 and 3), so the log said `pipeBankXor 0 off` and textures outside the display (swizzle modes 22 and 27) came out block-scrambled in Finder folders, icons, Dock menus, emoji and Chrome. Stages 1 and 2 still leave it out; `-rmbnoxor0` still turns it off. Kext log label stays `0043`.
+- Thanks to @curlee22 for finding and measuring it on the Ryzen 3 7320U (macOS 15.8.4).
+
 ### MendocinoPowerManagement: CPPC bounds read from each CPU (2026-12-19, issue #6)
 
 - `Sources/MendocinoCppcEpp.cpp`: `--cppc-profile` and `--cppc-epp` compare the CPPC request with the lowest and highest performance this CPU reports in `CPPC_CAP1`, the same bounds `--cppc-initialize` writes. The fixed `0x0010A6` (16..166, Ryzen 5 7520U) refused every thread of the Ryzen 3 7320U, whose lowest is 17, with `request-changed-externally`.

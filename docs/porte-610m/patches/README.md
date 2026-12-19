@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only | Copyright (C) 2026 Roger Luft <https://github.com/RLuf> | https://github.com/RLuf/hackintosh-radeon-610m-sequoia -->
 # docs/porte-610m/patches/ — the driver, as a patch series
 
-The Radeon 610M driver is not kept as a source tree. It is the upstream RembrandtGfx at commit `87a01b5` ([caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)) plus the 51 patches of this folder, applied in order with `git am`. All of them are authored by Roger Luft.
+The Radeon 610M driver is not kept as a source tree. It is the upstream RembrandtGfx at commit `87a01b5` ([caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)) plus the 52 patches of this folder, applied in order with `git am`. All of them are authored by Roger Luft.
 
 ## How to use
 
@@ -18,7 +18,7 @@ git am /path/to/docs/porte-610m/patches/[0-9][0-9][0-9][0-9]-*.patch
 - A driver change is a new numbered patch at the end. An existing patch is never rewritten.
 - A change in behavior moves the kext log label, the `kext patch NNNN` text the driver prints in the stage 3 line of its log. The label is not the patch number: the table gives the label the driver carries after each patch.
 
-## The 51 patches
+## The 52 patches
 
 The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after applying the series up to that patch. Patches `0001` to `0015` come before the label line exists.
 
@@ -75,3 +75,4 @@ The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after app
 | [`0049`](0049-authorship-copyright-notice-of-the-610m-port-in-the.patch) | 2026-12-13 | `0041` | authorship: copyright notice of the 610M port in the sources and in the kext Info.plist |
 | [`0050`](0050-version-0042-kext-log-label-0042-naming-the-610m-por.patch) | 2026-12-13 | `0042` | version 0042: kext log label 0042, naming the 610M port author |
 | [`0051`](0051-610m-present-pci-revision-c2-as-c1-ryzen-3-7320u-kex.patch) | 2026-12-13 | `0043` | 610m: present PCI revision C2 as C1 (Ryzen 3 7320U); kext log label 0043 |
+| [`0052`](0052-610m-pipeBankXor-0-applied-at-rmbstage-3-garbled-ico.patch) | 2026-12-19 | `0043` | 610m: pipeBankXor 0 applied at rmbstage=3 (garbled icons on the 7320U) |
