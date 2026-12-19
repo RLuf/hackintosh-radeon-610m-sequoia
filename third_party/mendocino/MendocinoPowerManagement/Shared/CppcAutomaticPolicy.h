@@ -12,9 +12,13 @@ static enum mpm_auto_decision mpmAutoDecision(const struct mpm_cppc_snapshot *s)
         const struct mpm_cppc_cpu *c = &s->cpu[i];
         if (!c->seen || c->logical_cpu != i || c->apic_id != i || !c->cpuid_cppc ||
             (c->result != MPM_CPPC_CPU_OK && c->result != MPM_CPPC_CPU_DISABLED) ||
-            (c->cap1 & 0xffffffffULL) != 0xa66a2a10ULL || c->enable > 1) return MPM_AUTO_REJECT;
+            c->enable > 1) return MPM_AUTO_REJECT;
+        // CPPC_CAP1 bounds of this CPU: 16/42/106/166 on the 7520U, lowest 17 on the 7320U.
+        const unsigned long long low = c->cap1 & 0xffULL, nonlin = (c->cap1 >> 8) & 0xffULL;
+        const unsigned long long nominal = (c->cap1 >> 16) & 0xffULL, high = (c->cap1 >> 24) & 0xffULL;
+        if (!low || low > nonlin || nonlin > nominal || nominal > high) return MPM_AUTO_REJECT;
         enabled += (unsigned)c->enable;
-        if (c->enable == 1 && (c->request & 0xffffffULL) != 0x10a6ULL) return MPM_AUTO_REJECT;
+        if (c->enable == 1 && (c->request & 0xffffffULL) != (high | (low << 8))) return MPM_AUTO_REJECT;
         // Only the disabled request actually observed on this HP is accepted.
         if (c->enable == 0 && (c->request & 0xffffffffULL) != 0xfff0ULL) return MPM_AUTO_REJECT;
     }

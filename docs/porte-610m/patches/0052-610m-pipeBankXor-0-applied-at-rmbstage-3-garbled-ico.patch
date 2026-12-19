@@ -1,0 +1,40 @@
+From 2ec123470a33b5f46753eba2d077b14cabcea573 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 12:35:00 +0000
+Subject: [PATCH] 610m: pipeBankXor 0 applied at rmbstage=3 (garbled icons on
+ the 7320U)
+
+Upstream RembrandtGfx patches HwlComputePipeBankXor to return 0 by
+default, with -rmbnoxor0 as the opt-out. Patch 0001 left it out in probe
+mode, and patch 0002 made probe mode mean any stage 1, 2 or 3, so at
+rmbstage=3 the patch never ran: the log said "pipeBankXor 0 off" and
+textures outside the display (swizzle modes 22 and 27, _X) came out
+block-scrambled in Finder folders, icons, Dock menus, emoji and Chrome.
+
+Now stage 3 applies it as the full driver does; stages 1 and 2 still
+leave it out, and -rmbnoxor0 still turns it off. Reported and measured by
+curlee22 on an HP 15 with Ryzen 3 7320U, macOS 15.8.4, issue #8.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/umdpatch.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/RembrandtGfx/umdpatch.cpp b/src/RembrandtGfx/umdpatch.cpp
+index a4d8e30..3bd493a 100644
+--- a/src/RembrandtGfx/umdpatch.cpp
++++ b/src/RembrandtGfx/umdpatch.cpp
+@@ -150,7 +150,9 @@ void wrapCsValidatePage(void *vp, memory_object_t pager, memory_object_offset_t
+ }  // namespace
+ 
+ void umdRoute(KernelPatcher &patcher) {
+-	gDoXor = !rmbProbe() && !checkKernelArgument("-rmbnoxor0");
++	// HwlComputePipeBankXor -> 0 is upstream's default (-rmbnoxor0 opts out). Probe stages 1 and 2
++	// leave it out; stage 3 runs the Metal driver, so it applies there as in the full driver.
++	gDoXor = (!rmbProbe() || rmbStage() >= 3) && !checkKernelArgument("-rmbnoxor0");
+ 	gDoWf = checkKernelArgument("-rmbwalkfence2");  // patch 0030, also in probe stages
+ 	gDoPc = checkKernelArgument("-rmbpclines256");  // patch 0031
+ 	gDoNoBin = checkKernelArgument("-rmbnobinning");  // patch 0032
+-- 
+2.43.0
+
