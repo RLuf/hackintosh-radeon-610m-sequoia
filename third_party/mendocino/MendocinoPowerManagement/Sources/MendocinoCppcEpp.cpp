@@ -148,12 +148,24 @@ static bool changeEpp(uint32_t cpu, struct mpm_cppc_cpu *row, uint32_t wanted,
 		*failure = MPM_CPPC_CPU_IDENTITY_CHANGED;
 		return false;
 	}
-	// EPP-only management expects the validated autonomous 16..166 policy.
-    // An external bound/desired change is rejected, never silently repaired.
-    if ((before & 0xFFFFFFULL) != 0x0010A6ULL) {
-        *failure = MPM_CPPC_CPU_EXTERNAL_CHANGE;
-        return false;
-    }
+	// EPP-only management expects the autonomous policy written by
+	// --cppc-initialize: maximum=highest, minimum=lowest, desired=0, with the
+	// bounds this CPU reports in CPPC_CAP1 (16..166 on the 7520U, 17..166 on
+	// the 7320U). An external bound/desired change is rejected, never repaired.
+	uint64_t cap1 = 0;
+	if (!readMsr64(MPM_CPPC_MSR_CAP1, &cap1)) {
+		*failure = MPM_CPPC_CPU_READ_CAP1_FAILED;
+		return false;
+	}
+	const uint64_t low = cap1 & 255U, high = (cap1 >> 24) & 255U;
+	if (!low || low > high) {
+		*failure = MPM_CPPC_CPU_UNSUPPORTED;
+		return false;
+	}
+	if ((before & 0xFFFFFFULL) != (high | (low << 8))) {
+		*failure = MPM_CPPC_CPU_EXTERNAL_CHANGE;
+		return false;
+	}
 	const uint32_t oldEpp = static_cast<uint32_t>((before & MPM_CPPC_EPP_MASK) >> MPM_CPPC_EPP_SHIFT);
 	const uint32_t expectedEpp = gSaved[cpu].appliedValid ? gSaved[cpu].lastEpp : gSaved[cpu].originalEpp;
 	if (oldEpp != expectedEpp) {

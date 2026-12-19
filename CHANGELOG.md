@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### MendocinoPowerManagement: CPPC bounds read from each CPU (2026-12-19, issue #6)
+
+- `Sources/MendocinoCppcEpp.cpp`: `--cppc-profile` and `--cppc-epp` compare the CPPC request with the lowest and highest performance this CPU reports in `CPPC_CAP1`, the same bounds `--cppc-initialize` writes. The fixed `0x0010A6` (16..166, Ryzen 5 7520U) refused every thread of the Ryzen 3 7320U, whose lowest is 17, with `request-changed-externally`.
+- `Shared/CppcAutomaticPolicy.h`: the automatic policy checks that `CPPC_CAP1` is ordered (lowest <= nonlinear <= nominal <= highest) and that an enabled request carries those same bounds, in place of the 7520U values `0xa66a2a10` and `0x10a6`.
+- Thanks to @curlee22 for the report and the analysis on the Ryzen 3 7320U.
+
 ### Repository documentation: a README in every folder (2026-12-17)
 
 The video driver is unchanged (kext log label still `0043`).
