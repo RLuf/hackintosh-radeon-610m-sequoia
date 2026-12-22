@@ -4,5 +4,5 @@
 | Path | What it is |
 |---|---|
 | [`INSTALL.md`](INSTALL.md) | Step-by-step installation guide of the driver, for a macOS Sequoia that already boots through OpenCore. |
-| [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Problems during the installation of macOS Sequoia itself (`PKDownloadError error 8`, long freeze on the installer's first boot) and what to do. |
+| [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Problems during the installation of macOS Sequoia itself (`PKDownloadError error 8`, long freeze on the installer's first boot, skipping the Apple Account in the setup) and what to do. |
 | [`porte-610m/`](porte-610m/) | The port itself: the patch series that is the driver, the build and lab scripts, the research tools and the generated tables. |

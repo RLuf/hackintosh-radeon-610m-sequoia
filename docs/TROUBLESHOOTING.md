@@ -7,6 +7,7 @@ What to do when the macOS Sequoia installation, started from Apple's recovery th
 |---|---|
 | [`PKDownloadError error 8`](#pkdownloaderror-error-8-while-installing-macos) during the countdown | Start the installation again and leave the computer untouched until it restarts |
 | [Long freeze after the first 5 to 10 lines](#macos-installer-freezes-after-the-first-lines-of-the-first-boot) of the installer's first boot | Wait; the boot continues |
+| [Apple Account screen](#skip-the-apple-account-during-the-macos-setup) in the setup after the installation | Skip it: **Set Up Later**, then **Skip** |
 
 For problems with the graphics driver and its installer, see [Common problems](INSTALL.md#common-problems) in the installation guide.
 
@@ -45,6 +46,16 @@ grep -nEi "PKDownloadError|watchdog|timed out|timeout" /var/log/install.log | ta
 **Possible cause.** The search for USB devices at that point of the boot. To shorten it, leave connected only what the installation needs: the installation disk, the network adapter, and the keyboard and mouse if they are external.
 
 **When it is a different problem.** If the last line on the screen is `[EB|#LOG:EXITBS:START]`, the kernel has not started yet and waiting does not help. See [Boot-hang diagnosis](https://github.com/RLuf/fzmacinstall#5-boot-hang-diagnosis-slide-providemaxslide-and-hfsplusefi) in `fzmacinstall` and [Dortania's page on that line](https://dortania.github.io/OpenCore-Install-Guide/troubleshooting/extended/kernel-issues.html#stuck-on-eb-log-exitbs-start).
+
+## Skip the Apple Account during the macOS setup
+
+On the first start after the installation, the setup assistant asks you to sign in to an Apple Account (formerly Apple ID) or create one. **Do neither at this point:**
+
+1. On the Apple Account sign-in screen, choose **Set Up Later** (some versions show **Skip**).
+2. Confirm with **Skip**.
+3. Create the computer's local user and finish the setup.
+
+macOS works with the local user alone. The account can be added at any time in **System Settings** > **Sign in**, at the top of the sidebar.
 
 ---
 
