@@ -21,6 +21,7 @@ The video driver is unchanged (kext log label still `0043`).
 
 - New `docs/TROUBLESHOOTING.md`, on the installation of macOS Sequoia itself: `PKDownloadError error 8`, which appeared when the computer was touched during the installer countdown, and the long freeze after the first 5 to 10 lines of the installer's first boot, with what to do in each case; and how to skip the Apple Account in the setup after the installation.
 - `README.md`: Hackintosh Troubleshooting section with the three, linked to the guide. `docs/README.md`, `docs/INSTALL.md` and `AGENTS.md` point to it.
+- `README.md` (Installation) and `docs/INSTALL.md`: link to `RLuf/fzmacinstall` for computers without macOS yet; until now the link was only under Related Repositories.
 
 ## [v0044] - 2026-12-14
 

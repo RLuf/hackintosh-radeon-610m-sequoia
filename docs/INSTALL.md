@@ -3,6 +3,8 @@
 
 This guide adds the driver (`RembrandtGfx.kext`) to a macOS Sequoia that **already boots through OpenCore** and adds graphics acceleration to it. An installer does the technical work: it detects the GPU, builds the video BIOS in the format Apple's driver expects, copies the kext and edits `config.plist`. Before writing anything, it backs up the EFI.
 
+No macOS on the computer yet? Install it first with [fzmacinstall](https://github.com/RLuf/fzmacinstall), which prepares a disk with Apple's recovery and an OpenCore EFI generated for your hardware.
+
 > [!WARNING]
 > This is an experimental kernel-level GPU driver. Do **Step 1** (rescue USB stick) before installing. Without it, a failed boot leaves you with no easy way back.
 

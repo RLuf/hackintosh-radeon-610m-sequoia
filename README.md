@@ -38,6 +38,8 @@ This project applies a **51-patch series** on top of **RembrandtGfx** (a [Lilu](
 
 ## Installation
 
+**No macOS on the computer yet?** Start with [**fzmacinstall**](https://github.com/RLuf/fzmacinstall): from Linux, it prepares a disk with Apple's recovery and an OpenCore EFI generated for your hardware. With macOS Sequoia installed, come back here for the graphics driver.
+
 To use the driver on a macOS Sequoia 15.8.1 that already boots through OpenCore: **[step-by-step guide](docs/INSTALL.md)**. An installer detects the GPU, builds the video BIOS, copies the kext, edits `config.plist` and keeps a backup of the EFI:
 
 ```bash
