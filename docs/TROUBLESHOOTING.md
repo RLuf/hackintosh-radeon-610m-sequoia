@@ -8,6 +8,7 @@ What to do when the macOS Sequoia installation, started from Apple's recovery th
 | [`PKDownloadError error 8`](#pkdownloaderror-error-8-while-installing-macos) during the countdown | Start the installation again and leave the computer untouched until it restarts |
 | [Long freeze after the first 5 to 10 lines](#macos-installer-freezes-after-the-first-lines-of-the-first-boot) of the installer's first boot | Wait; the boot continues |
 | [Apple Account screen](#skip-the-apple-account-during-the-macos-setup) in the setup after the installation | Skip it: **Set Up Later**, then **Skip** |
+| [White desktop background](#white-desktop-background-after-installing-macos-sequoia) after the installation finishes | Install the [Radeon 610M driver](INSTALL.md): the animated wallpaper needs graphics acceleration |
 
 For problems with the graphics driver and its installer, see [Common problems](INSTALL.md#common-problems) in the installation guide.
 
@@ -56,6 +57,14 @@ On the first start after the installation, the setup assistant asks you to sign 
 3. Create the computer's local user and finish the setup.
 
 macOS works with the local user alone. The account can be added at any time in **System Settings** > **Sign in**, at the top of the sidebar.
+
+## White desktop background after installing macOS Sequoia
+
+**Symptom.** The installation finishes, the desktop opens and the background is white, with no icons on it.
+
+**Cause.** The animated wallpaper of macOS Sequoia is drawn by the GPU with Metal. Before the graphics driver is installed there is no acceleration, so the wallpaper is not drawn and the background stays white. The installation itself is fine.
+
+**What to do.** Install the Radeon 610M driver with the [installation guide](INSTALL.md). With the driver, the animated *Sequoia* and *Macintosh* wallpapers run on the reference machine. To have a background before that, choose a still picture or a color in **System Settings** > **Wallpaper**.
 
 ---
 
