@@ -101,6 +101,8 @@ If every check passes, macOS is using the GPU. To exercise Metal, use an app lik
 
 ## Common problems
 
+Trouble installing macOS itself, such as `PKDownloadError error 8` or a long freeze on the installer's first boot? See [Hackintosh troubleshooting](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/blob/main/docs/TROUBLESHOOTING.md).
+
 **"VFCT table: NOT published by macOS"**
 Get the table from Linux booted from a USB stick (any live USB, such as Ubuntu):
 

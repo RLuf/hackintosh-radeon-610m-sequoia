@@ -1,0 +1,53 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only | Copyright (C) 2026 Roger Luft <https://github.com/RLuf> | https://github.com/RLuf/hackintosh-radeon-610m-sequoia -->
+# Hackintosh troubleshooting: installing macOS Sequoia
+
+What to do when the macOS Sequoia installation, started from Apple's recovery through OpenCore, stops or seems to freeze. Observed on the reference machine, a Lenovo IdeaPad 1 `82X5` (Ryzen 5 7520U, Radeon 610M), whose installation finished on December 22, 2026.
+
+| Symptom | What to do |
+|---|---|
+| [`PKDownloadError error 8`](#pkdownloaderror-error-8-while-installing-macos) during the countdown | Start the installation again and leave the computer untouched until it restarts |
+| [Long freeze after the first 5 to 10 lines](#macos-installer-freezes-after-the-first-lines-of-the-first-boot) of the installer's first boot | Wait; the boot continues |
+
+For problems with the graphics driver and its installer, see [Common problems](INSTALL.md#common-problems) in the installation guide.
+
+---
+
+## PKDownloadError error 8 while installing macOS
+
+**Symptom.** *Reinstall macOS Sequoia* stops during the countdown with:
+
+```text
+The operation couldn't be completed. (PKDownloadError error 8.)
+```
+
+**When it happens.** The error appeared when the computer was touched during the countdown: a pointer movement or a click. Left alone for as long as it needed, the installation went through.
+
+**What to do**
+
+1. Start *Reinstall macOS Sequoia* again and choose the same volume.
+2. Once the countdown starts, do not touch the mouse, trackpad or keyboard until the computer restarts by itself.
+3. Ignore the time shown. The estimate is very imprecise: it can stand still or jump while the installation keeps going.
+
+**Possible cause.** The interaction triggers a watchdog in the installer, which ends in a timeout and reports the download as failed.
+
+**Where to look.** The installer records the error in its log. In the recovery, open it with **Window** > **Installer Log**; on the installed macOS, run in Terminal:
+
+```bash
+grep -nEi "PKDownloadError|watchdog|timed out|timeout" /var/log/install.log | tail -40
+```
+
+## macOS installer freezes after the first lines of the first boot
+
+**Symptom.** On the first boot of the installer, after you choose the entry and confirm, the screen prints about 5 to 10 lines and then stands still for a long time. It does not happen every time: on other boots of the same machine it goes straight through.
+
+**What to do.** Wait, without turning the computer off. The boot continues by itself.
+
+**Possible cause.** The search for USB devices at that point of the boot. To shorten it, leave connected only what the installation needs: the installation disk, the network adapter, and the keyboard and mouse if they are external.
+
+**When it is a different problem.** If the last line on the screen is `[EB|#LOG:EXITBS:START]`, the kernel has not started yet and waiting does not help. See [Boot-hang diagnosis](https://github.com/RLuf/fzmacinstall#5-boot-hang-diagnosis-slide-providemaxslide-and-hfsplusefi) in `fzmacinstall` and [Dortania's page on that line](https://dortania.github.io/OpenCore-Install-Guide/troubleshooting/extended/kernel-issues.html#stuck-on-eb-log-exitbs-start).
+
+---
+
+Did you hit something else? Open an [issue](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues) with the computer model, the macOS version and a photo of the last lines on the screen.
+
+Radeon 610M macOS port by **Roger Luft** ([@RLuf](https://github.com/RLuf)) · [GPL-2.0](../LICENSE) · credits and origins in [CREDITS.md](../CREDITS.md)

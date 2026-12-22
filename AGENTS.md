@@ -12,6 +12,7 @@ The Radeon 610M (Mendocino, `1002:1506`) port of RembrandtGfx for macOS Sequoia.
 - `docs/porte-610m/setup/build-mac.sh docs/porte-610m/patches` builds the kext on macOS; the `Release` workflow builds it on `macos-15` for every pull request and runs `scripts/test-pci-identity.py`.
 - `third_party/mendocino/` is HarveyYasuo's MendocinoPowerManagement, kept as copied from his commit `5a4cae7`; the `Release` workflow builds it next to RembrandtGfx and `install-610m.sh --power` installs it. It is not part of the patch series and does not move the kext label.
 - `installer/` (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`) runs on the user's macOS: it backs up the EFI before any write and asks for `YES`.
+- [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) holds the problems of the macOS installation itself; problems of the driver installer stay in `docs/INSTALL.md`, under Common problems. A new entry in the first also gets its row in the Hackintosh Troubleshooting table of `README.md`.
 - [`docs/porte-610m/README.md`](docs/porte-610m/README.md) is the index of the port material; [`docs/porte-610m/patches/README.md`](docs/porte-610m/patches/README.md) lists every patch with the kext label measured after it. A new patch gets its row there.
 
 ## Git

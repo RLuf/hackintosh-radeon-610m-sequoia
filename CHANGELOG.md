@@ -17,6 +17,11 @@ The video driver is unchanged (kext log label still `0043`).
 - `AGENTS.md`: this repository is the reference; one branch per release version (`release/vNNNN`), with `main` changing only by pull request; a `README.md` per folder; inconsistent information corrected when found. The line asking for reviews from Jules, GitHub Copilot and Gemini Code Assist is gone.
 - `.gitignore`: comment in English.
 
+### Hackintosh troubleshooting guide (2026-12-22)
+
+- New `docs/TROUBLESHOOTING.md`, on the installation of macOS Sequoia itself: `PKDownloadError error 8`, which appeared when the computer was touched during the installer countdown, and the long freeze after the first 5 to 10 lines of the installer's first boot, with what to do in each case.
+- `README.md`: Hackintosh Troubleshooting section with both, linked to the guide. `docs/README.md`, `docs/INSTALL.md` and `AGENTS.md` point to it.
+
 ## [v0044] - 2026-12-14
 
 ### Version 0044: optional CPU power module (MendocinoPowerManagement)

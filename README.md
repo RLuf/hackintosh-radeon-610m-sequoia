@@ -52,6 +52,20 @@ From `v0044` the package also carries `MendocinoPowerManagement.kext` (CPU idle 
 
 ---
 
+## Hackintosh Troubleshooting
+
+Problems seen while installing macOS Sequoia on the reference machine, and what to do:
+
+| Symptom | What to do |
+|---|---|
+| **`PKDownloadError error 8`** during the macOS installer countdown | Start the installation again and do not touch the mouse, trackpad or keyboard until it restarts. The time shown is very imprecise. [Details](docs/TROUBLESHOOTING.md#pkdownloaderror-error-8-while-installing-macos) |
+| **macOS installer freezes** after the first 5 to 10 lines of its first boot | Wait: the boot continues by itself. Possible cause: the search for USB devices. [Details](docs/TROUBLESHOOTING.md#macos-installer-freezes-after-the-first-lines-of-the-first-boot) |
+| The graphics driver installer stops, or macOS does not boot after it | [Common problems](docs/INSTALL.md#common-problems) and [If it does not boot](docs/INSTALL.md#if-it-does-not-boot) |
+
+Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**.
+
+---
+
 ## Hardware & Silicon Profile
 
 | Component | Specification |
@@ -139,6 +153,7 @@ OpenCore (EFI/OC)
 | Path | Contents |
 |---|---|
 | [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`); options in [`installer/README.md`](installer/README.md) |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Hackintosh troubleshooting: problems during the macOS Sequoia installation and what to do |
 | [`docs/porte-610m/`](docs/porte-610m/) | The port: patch series, build and lab scripts, research tools and generated tables, with an index in [`docs/porte-610m/README.md`](docs/porte-610m/README.md) |
 | [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | All 51 patches in the series, applicable via `git am` onto upstream `87a01b5`; [index](docs/porte-610m/patches/README.md) with date, subject and kext label of each |
 | [`docs/porte-610m/setup/build-mac.sh`](docs/porte-610m/setup/build-mac.sh) | Builds the kext natively on macOS 15.8.1 |
