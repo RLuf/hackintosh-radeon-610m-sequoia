@@ -3,9 +3,9 @@
 
 # Hackintosh Radeon 610M — macOS Sequoia
 
-**Metal 3D & GPU-Composited Display Acceleration on AMD Radeon 610M (Mendocino) under macOS Sequoia 15.8.1**
+**Metal 3D & GPU-Composited Display Acceleration on AMD Radeon 610M (Mendocino) under macOS Sequoia 15.8.1 and 15.8.5**
 
-[![macOS Sequoia 15.8.1](https://img.shields.io/badge/macOS-Sequoia%2015.8.1-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
+[![macOS Sequoia 15.8.1 and 15.8.5](https://img.shields.io/badge/macOS-Sequoia%2015.8.1%20%C2%B7%2015.8.5-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![GPU AMD Radeon 610M](https://img.shields.io/badge/GPU-AMD%20Radeon%20610M%20(1002%3A1506)-ED1C24?style=flat-square&logo=amd&logoColor=white)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![Architecture RDNA 2 GC 10.3.7](https://img.shields.io/badge/Arch-RDNA%202%20%C2%B7%20GC%2010.3.7%20%C2%B7%202%20CUs-ED1C24?style=flat-square)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![Acceleration Metal 3D + WindowServer](https://img.shields.io/badge/Accel-Metal%203D%20%2B%20WindowServer-2ea043?style=flat-square)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
@@ -40,7 +40,7 @@ This project applies a **51-patch series** on top of **RembrandtGfx** (a [Lilu](
 
 **No macOS on the computer yet?** Start with [**fzmacinstall**](https://github.com/RLuf/fzmacinstall): from Linux, it prepares a disk with Apple's recovery and an OpenCore EFI generated for your hardware. With macOS Sequoia installed, come back here for the graphics driver.
 
-To use the driver on a macOS Sequoia 15.8.1 that already boots through OpenCore: **[step-by-step guide](docs/INSTALL.md)**. An installer detects the GPU, builds the video BIOS, copies the kext, edits `config.plist` and keeps a backup of the EFI:
+To use the driver on a macOS Sequoia that already boots through OpenCore: **[step-by-step guide](docs/INSTALL.md)**. The driver was developed on 15.8.1 (24H32); on the same Lenovo 82X5 it runs Metal and the GPU-composited desktop on 15.8.5 (24H350), and it has run on 15.8.3 (24H241) and 15.8.4 (24H326). An installer detects the GPU, builds the video BIOS, copies the kext, edits `config.plist` and keeps a backup of the EFI:
 
 ```bash
 cd installer
@@ -192,3 +192,7 @@ Copyright (C) 2026 Roger Luft. Licensed under the [GPL-2.0](LICENSE): copies, fo
 
 - [**RLuf/fzmacinstall**](https://github.com/RLuf/fzmacinstall): installer that prepares a disk with Apple's recovery and an OpenCore EFI generated for the target hardware; it installed macOS on the machine this port was developed on.
 - [**RLuf/fzmacscript**](https://github.com/RLuf/fzmacscript): legacy Mac OS X 10.6 on Proxmox VE virtual machines.
+
+---
+
+RECOMMENDATION: To make research, lookups and fast switching between models, programs and agents easier — try building incredible automations with proactive, reactive agents — I use and recommend, as an extension developer and contributor, RAYCAST for Windows/Mac: https://raycast.com/?via=rlufree

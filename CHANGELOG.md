@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0045] - 2026-12-23
+
+### Version 0045: post-boot check reads the Metal driver from the registry
+
+The video driver is unchanged (kext log label still `0043`).
+
+- `installer/check-610m.sh`: the Metal check reads `MetalPluginName`, the Metal driver the accelerator declares in its own registry entry (`AMDRadeonX6000MTLDriver`; the same key inside dictionaries of other entries is not taken), read without going through the text of `system_profiler`. `system_profiler` is the second source, read in both forms of its line, `Metal Support: Metal 3` and `Metal: Supported`, and a line that reports Metal as not supported fails the check. Up to `v0044` the check looked only for `Metal Support:` and failed on macOS 15.8.5, which writes `Metal: Supported`, with the desktop accelerated.
+- The driver log line of the check says the label is the video driver's.
+- macOS 15.8.5 (24H350) measured with release `v0044` on the Lenovo 82X5: stage 3 preflight passed, 46592-byte ROM on the device, Metal command buffer completed. `README.md` and `docs/INSTALL.md` name the macOS versions the driver has run on.
+- `docs/INSTALL.md`, Common problems: the false Metal failure of the check up to `v0044`.
+
 ### Repository documentation: a README in every folder (2026-12-17)
 
 The video driver is unchanged (kext log label still `0043`).

@@ -127,7 +127,16 @@ The installer uses 2048 MB, the Lenovo 82X5 BIOS value. If your BIOS reserves an
 List partitions with `diskutil list`, find the `EFI` partition of the disk with OpenCore and pass it: `--efi disk0s1`.
 
 **macOS is not 15.8.1**
-The driver adapts Apple binaries measured on 15.8.1. Its hooks resolve on 15.8.3 (24H241), where acceleration is being validated. On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
+The driver adapts Apple binaries measured on 15.8.1 (24H32). On the same Lenovo 82X5 it runs Metal and the GPU-composited desktop on 15.8.5 (24H350), and it has run on 15.8.3 (24H241) and 15.8.4 (24H326). On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
+
+**`check-610m.sh` says "macOS does not report Metal support" and the desktop is accelerated**
+This is the check of releases up to `v0044`, not the driver. It looked for the line `Metal Support:` in `system_profiler`, and macOS 15.8.5 writes `Metal: Supported`. The text of that line changes between macOS versions. From `v0045` on, the check reads the name of the Metal driver the accelerator declares in its own registry entry, which does not go through the text of `system_profiler`, and fails when `system_profiler` reports Metal as not supported:
+
+```bash
+ioreg -r -c IOAccelerator -d 1 -w0 | grep '"MetalPluginName" = '
+```
+
+With the driver up it shows `"MetalPluginName" = "AMDRadeonX6000MTLDriver"`, the Metal driver the accelerator declares.
 
 ---
 
