@@ -68,9 +68,10 @@ Problems seen while installing macOS Sequoia on the reference machine, and what 
 | **macOS installer freezes** after the first 5 to 10 lines of its first boot | Wait: the boot continues by itself. Possible cause: the search for USB devices. [Details](docs/TROUBLESHOOTING.md#macos-installer-freezes-after-the-first-lines-of-the-first-boot) |
 | **Apple Account screen** in the setup after the installation | Skip it, without signing in or creating an account: **Set Up Later**, then **Skip**. [Details](docs/TROUBLESHOOTING.md#skip-the-apple-account-during-the-macos-setup) |
 | **White desktop background** after the installation finishes | The animated wallpaper needs graphics acceleration: install the [Radeon 610M driver](docs/INSTALL.md). [Details](docs/TROUBLESHOOTING.md#white-desktop-background-after-installing-macos-sequoia) |
+| **`VFCT table: NOT published by macOS`** when the driver installer runs | Copy the table from Linux on the same computer (`/sys/firmware/acpi/tables/VFCT`) and pass it with `--vfct`. Each computer needs its own. [Details](docs/TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer) |
 | The graphics driver installer stops, or macOS does not boot after it | [Common problems](docs/INSTALL.md#common-problems) and [If it does not boot](docs/INSTALL.md#if-it-does-not-boot) |
 
-Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**.
+Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**. The driver installation command by command, with the way back: **[Installing the driver by hand](docs/MANUAL-INSTALL.md)**.
 
 ---
 
@@ -161,6 +162,7 @@ OpenCore (EFI/OC)
 | Path | Contents |
 |---|---|
 | [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`); options in [`installer/README.md`](installer/README.md) |
+| [`docs/MANUAL-INSTALL.md`](docs/MANUAL-INSTALL.md) | The driver installation command by command, with the second copy of the EFI and the way back through Linux |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Hackintosh troubleshooting: problems during the macOS Sequoia installation and what to do |
 | [`docs/porte-610m/`](docs/porte-610m/) | The port: patch series, build and lab scripts, research tools and generated tables, with an index in [`docs/porte-610m/README.md`](docs/porte-610m/README.md) |
 | [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | All 51 patches in the series, applicable via `git am` onto upstream `87a01b5`; [index](docs/porte-610m/patches/README.md) with date, subject and kext label of each |
