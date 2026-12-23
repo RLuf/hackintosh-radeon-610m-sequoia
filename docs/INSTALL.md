@@ -62,6 +62,8 @@ The installer shows, in this order:
 
 If any item fails, it stops and says why. See [Common problems](#common-problems).
 
+Prefer to follow every command with its expected answer, including the search for the EFI partition, a second copy of the EFI and the way back through Linux? See [Installing the driver by hand](MANUAL-INSTALL.md).
+
 ## Step 4 — Install
 
 ```bash
@@ -112,7 +114,7 @@ Get the table from Linux booted from a USB stick (any live USB, such as Ubuntu):
 sudo cp /sys/firmware/acpi/tables/VFCT ~/VFCT.bin
 ```
 
-Copy `VFCT.bin` to macOS and run `bash install-610m.sh --vfct ~/VFCT.bin`.
+Copy `VFCT.bin` to macOS and run `bash install-610m.sh --vfct ~/VFCT.bin`. Use the table of the same computer: each machine has its own. Seen on macOS 15.8.5 (24H350); details in [Hackintosh troubleshooting](TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer).
 
 **"could not build the GPU path"**
 Use acidanthera's [gfxutil](https://github.com/acidanthera/gfxutil/releases): run `./gfxutil` and look for the line with `1002:1506`. The text after `=` is the path. Then run `bash install-610m.sh --gpu-path 'PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)'`, using yours.

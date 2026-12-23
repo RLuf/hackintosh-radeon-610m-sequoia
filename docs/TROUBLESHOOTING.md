@@ -9,6 +9,7 @@ What to do when the macOS Sequoia installation, started from Apple's recovery th
 | [Long freeze after the first 5 to 10 lines](#macos-installer-freezes-after-the-first-lines-of-the-first-boot) of the installer's first boot | Wait; the boot continues |
 | [Apple Account screen](#skip-the-apple-account-during-the-macos-setup) in the setup after the installation | Skip it: **Set Up Later**, then **Skip** |
 | [White desktop background](#white-desktop-background-after-installing-macos-sequoia) after the installation finishes | Install the [Radeon 610M driver](INSTALL.md): the animated wallpaper needs graphics acceleration |
+| [`VFCT table: NOT published by macOS`](#vfct-table-not-published-by-macos-in-the-driver-installer) when the driver installer runs | Copy the table from Linux on the same computer and pass it with `--vfct` |
 
 For problems with the graphics driver and its installer, see [Common problems](INSTALL.md#common-problems) in the installation guide.
 
@@ -65,6 +66,51 @@ macOS works with the local user alone. The account can be added at any time in *
 **Cause.** The animated wallpaper of macOS Sequoia is drawn by the GPU with Metal. Before the graphics driver is installed there is no acceleration, so the wallpaper is not drawn and the background stays white. The installation itself is fine.
 
 **What to do.** Install the Radeon 610M driver with the [installation guide](INSTALL.md). With the driver, the animated *Sequoia* and *Macintosh* wallpapers run on the reference machine. To have a background before that, choose a still picture or a color in **System Settings** > **Wallpaper**.
+
+---
+
+## VFCT table: NOT published by macOS, in the driver installer
+
+**Symptom.** The Radeon 610M driver installer (`install-610m.sh`) stops in its first step:
+
+```text
+== Machine
+   GPU 1002:1506: PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)
+   VFCT table: NOT published by macOS (use --vfct with a copy; see the guide)
+   ok  GPU path: PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)
+
+STOPPED: the VFCT table (video BIOS) is missing. Pass --vfct FILE (the guide explains how to get it).
+```
+
+**What it is.** `VFCT` is the ACPI table in which the computer's firmware keeps the video BIOS of the Radeon 610M. The installer builds from it the ROM the driver loads. It reads the table from macOS; when macOS does not list it, the installer needs a copy of the table in a file.
+
+**Where it was seen.** On the reference machine with macOS Sequoia 15.8.5 (24H350) and driver v0044: `ioreg` showed no `ACPI Tables` property. To check on yours (it prints `0` when the table is not there):
+
+```bash
+ioreg -l -w0 -r -c AppleACPIPlatformExpert -d 1 | grep -c '"VFCT"'
+```
+
+**What to do.**
+
+1. Start Linux **on the same computer**: one installed beside macOS, or a live USB such as Ubuntu.
+2. Copy the table to a file:
+
+   ```bash
+   sudo cp /sys/firmware/acpi/tables/VFCT ~/VFCT.bin
+   ```
+
+3. Put `VFCT.bin` where macOS can read it, such as a USB stick formatted as FAT32 or exFAT, and back in macOS copy it to `Downloads`.
+4. Run the installer with the file:
+
+   ```bash
+   bash install-610m.sh --vfct ~/Downloads/VFCT.bin
+   ```
+
+   The first step still prints the `NOT published` line, and the installer goes on with the file: `ROM ready: ... (46592 bytes, VRAM 2048 MB)` on the reference machine. Add `--apply` to install.
+
+**Each computer needs its own table.** The file carries the video BIOS of the computer it was copied from. Copy it from the computer that will run the driver; a file from another model, or from someone else's machine, is another video BIOS. The installer checks that the file is a `VFCT` table and that it has a `1002:1506` image before using it.
+
+The whole installation, command by command, is in [Installing the driver by hand](MANUAL-INSTALL.md).
 
 ---
 

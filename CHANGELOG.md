@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### VFCT table in the troubleshooting guide and installation by hand (2026-12-23)
+
+The video driver is unchanged.
+
+- `docs/TROUBLESHOOTING.md` and the README table: `VFCT table: NOT published by macOS` in the driver installer, seen on macOS 15.8.5 (24H350) with v0044 on the Lenovo 82X5. The table is copied from Linux on the same computer and passed with `--vfct`; each computer needs its own.
+- New `docs/MANUAL-INSTALL.md`: the installation command by command, as run on the reference machine: `diskutil list internal` to find the EFI partition, rehearsal, `--apply`, second copy of the EFI on a FAT32/exFAT volume, restart, `check-610m.sh`, and the way back through the rescue USB stick or Linux.
+
 ### Repository documentation: a README in every folder (2026-12-17)
 
 The video driver is unchanged (kext log label still `0043`).
