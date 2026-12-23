@@ -13,6 +13,8 @@
 
 **Homologated by Roger Luft, author of the Radeon 610M port, on the Lenovo IdeaPad 1 82X5: macOS Sequoia 15.8.1 (24H32) and 15.8.5 (24H350).**
 
+**macOS Tahoe 26: in testing, awaiting a stable release.**
+
 
 
 </div>
