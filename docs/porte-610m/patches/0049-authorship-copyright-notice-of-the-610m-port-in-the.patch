@@ -6,6 +6,10 @@ Subject: [PATCH 49/49] authorship: copyright notice of the 610M port in the sour
 
 Adds the notice 'Copyright (C) 2026 Roger Luft' (GPL-2.0-only) to ipdisc.cpp, which the port created, and a dated modification notice to every upstream source file the port changed. The kext Info.plist gains NSHumanReadableCopyright naming the 680M base driver author and the 610M port author. Comments and one Info.plist string only; no code change.
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/Info.plist             | 1 +
  src/RembrandtGfx/disklog.cpp            | 3 +++
  src/RembrandtGfx/display.cpp            | 3 +++

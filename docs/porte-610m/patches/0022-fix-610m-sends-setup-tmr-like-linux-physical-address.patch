@@ -42,6 +42,10 @@ Stop on: panic, loss of SSH, RESTORE MISMATCH, "failed to route".
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/firmware.cpp   | 70 ++++++++++++++++++++++++++++++++-
  src/RembrandtGfx/kern_start.cpp | 23 +++++++++--
  2 files changed, 88 insertions(+), 5 deletions(-)

@@ -6,6 +6,10 @@ Subject: [PATCH 48/48] third-party notice: logic ported from Radeonized
 
 Co-authored-by: opus-fable
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/display.cpp | 23 +++++++++++++++++++++++
  1 file changed, 23 insertions(+)
 

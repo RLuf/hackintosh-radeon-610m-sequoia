@@ -5,6 +5,10 @@ Subject: [PATCH 14/48] fix: skip Navi 23 firmwares (RLCP/MES) on the 610M
  and extend BOOTLOAD wait/diagnostics
 
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/firmware.cpp   |  4 ++++
  src/RembrandtGfx/kern_start.cpp | 24 ++++++++++++++++++++----
  2 files changed, 24 insertions(+), 4 deletions(-)

@@ -51,6 +51,10 @@ chosen by the GC version that HWLibs read (a0303 or a0307).
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  README.md                       |   4 +-
  scripts/fw-extract.py           |  85 +++++++++++++++++------
  src/RembrandtGfx/Makefile       |  24 +++++--
