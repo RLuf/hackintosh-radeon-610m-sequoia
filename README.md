@@ -66,6 +66,8 @@ Recorded on the Lenovo IdeaPad 1 82X5 (Ryzen 5 7520U, Radeon 610M) with macOS Se
 |---|---|---|
 | The 610M under macOS Sequoia in 30 seconds | [watch](docs/media/radeon610m-short-en.mp4) | [assistir](docs/media/radeon610m-short-pt.mp4) |
 | The display tick: 61.75 per second measured, 60.00 with `-rmbvblsync` | [watch](docs/media/radeon610m-frameclock-en.mp4) | [assistir](docs/media/radeon610m-frameclock-pt.mp4) |
+| A 3D game through Metal, with the accelerator read live: 87.8 frames per second | [watch](docs/media/radeon610m-game-metal-en.mp4) | [assistir](docs/media/radeon610m-game-metal-pt.mp4) |
+| Five installation stops and the way past each one | [watch](docs/media/radeon610m-install-troubleshooting-en.mp4) | [assistir](docs/media/radeon610m-install-troubleshooting-pt.mp4) |
 
 ### Test your own machine: Hackintosh Video Tools
 
