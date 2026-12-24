@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only | Copyright (C) 2026 Roger Luft <https://github.com/RLuf> | https://github.com/RLuf/hackintosh-radeon-610m-sequoia -->
 # docs/porte-610m/patches/ — the driver, as a patch series
 
-The Radeon 610M driver is not kept as a source tree. It is the upstream RembrandtGfx at commit `87a01b5` ([caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)) plus the 53 patches of this folder, applied in order with `git am`. All of them are authored by Roger Luft.
+The Radeon 610M driver is not kept as a source tree. It is the upstream RembrandtGfx at commit `87a01b5` ([caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)) plus the 54 patches of this folder, applied in order with `git am`. All of them are authored by Roger Luft.
 
 ## How to use
 
@@ -18,7 +18,7 @@ git am /path/to/docs/porte-610m/patches/[0-9][0-9][0-9][0-9]-*.patch
 - A driver change is a new numbered patch at the end. An existing patch is never rewritten.
 - A change in behavior moves the kext log label, the `kext patch NNNN` text the driver prints in the stage 3 line of its log. The label is not the patch number: the table gives the label the driver carries after each patch.
 
-## The 53 patches
+## The 54 patches
 
 The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after applying the series up to that patch. Patches `0001` to `0015` come before the label line exists.
 
@@ -77,3 +77,4 @@ The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after app
 | [`0051`](0051-610m-present-pci-revision-c2-as-c1-ryzen-3-7320u-kex.patch) | 2026-12-13 | `0043` | 610m: present PCI revision C2 as C1 (Ryzen 3 7320U); kext log label 0043 |
 | [`0052`](0052-610m-pipeBankXor-0-applied-at-rmbstage-3-garbled-ico.patch) | 2026-12-19 | `0043` | 610m: pipeBankXor 0 applied at rmbstage=3 (garbled icons on the 7320U) |
 | [`0053`](0053-610m-rmbvcn-brings-up-the-vcn-firmware-power-up-and-mmhub.patch) | 2026-12-24 | `0043` | 610m: -rmbvcn brings up the VCN: firmware, power-up and MMHUB 2.3 table |
+| [`0054`](0054-610m-rmbvblsync-times-the-display-tick-on-the-otg0-v.patch) | 2026-12-24 | `0043` | 610m: -rmbvblsync times the display tick on the OTG0 vertical blank |

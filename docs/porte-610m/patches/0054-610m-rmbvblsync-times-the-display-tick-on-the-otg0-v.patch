@@ -1,0 +1,117 @@
+From 6dd838e4f743acdcf053a610bab3c34ba3751d67 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 02:46:53 +0000
+Subject: [PATCH 54/54] 610m: -rmbvblsync times the display tick on the OTG0 vertical
+ blank
+
+On the gopfb route the tick thread delivers 'vbl ' and polls the HUBP0
+flip. It slept IOSleep(1000 / hz) = 16 ms plus its own work on every turn.
+Measured on the Lenovo 82X5 with macOS 15.8.5 (24H350), kext label 0043:
+36000 ticks in 583.0 s on the boots of 2026-12-23 16:44 and 23:14, which
+is 61.75 Hz, while OTG0 scans the panel at 60.00 Hz (pixel clock
+76224960 Hz, total 1592 x 798). The two clocks beat 1.75 times a second.
+
+With the boot-arg -rmbvblsync the tick sleeps until OTG0 reaches
+OTG_V_BLANK_START. The line counter OTG_STATUS_POSITION.OTG_VERT_COUNT
+(0x1b4a of dcn_3_1_6_offset.h) is read on every turn, so the phase is
+taken again on each frame. A blank closer than 1/8 of a frame to the
+previous tick is the one already served and the following one is taken.
+With OTG0 off or the counter out of range the turn lasts one frame after
+the previous tick. No register is written.
+
+The log reads 'gopfb: tick follows OTG0 V_BLANK_START (-rmbvblsync)' or
+'gopfb: tick by timer (IOSleep)', and with the argument, at tick 600 and
+every 36000 ticks, 'gopfb: vblsync tick N: A on OTG0 blank, B on the
+frame period'.
+
+Without the boot-arg the tick is the one of patch 0028 and the kext log
+label stays 0043.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/display.cpp | 53 +++++++++++++++++++++++++++++++++++-
+ 1 file changed, 52 insertions(+), 1 deletion(-)
+
+diff --git a/src/RembrandtGfx/display.cpp b/src/RembrandtGfx/display.cpp
+index 9bd3713..5d8d8bc 100644
+--- a/src/RembrandtGfx/display.cpp
++++ b/src/RembrandtGfx/display.cpp
+@@ -3524,9 +3524,56 @@ void gopFlipProgram(uint64_t a) {
+ 		OSIncrementAtomic(&gFlipBad);
+ }
+ 
++// Patch 0054 (-rmbvblsync): the tick slept IOSleep(1000 / hz) = 16 ms plus its own work, so 'vbl ' and
++// the flip polling ran at 61.75 Hz (36000 ticks in 583.0 s on the boots of 23/12 16:44 and 23:14)
++// while OTG0 scans at 60.00 Hz (76224960 Hz / (1592 x 798)): two clocks, 1.75 beats per second.
++// With the argument the tick sleeps until OTG0 reaches OTG_V_BLANK_START, read from
++// OTG_STATUS_POSITION.OTG_VERT_COUNT (0x1b4a, dcn_3_1_6_offset.h) on every turn, so the phase is
++// taken again on each frame and the line time only has to be close (1 / (hz * vtotal)). No register
++// is written. If OTG0 is off or the counter is out of range, the turn falls back to one frame after
++// the previous tick. Without the argument the tick is the one of patch 0028.
++bool gVblSync;
++volatile uint32_t gVblSynced, gVblFree;
++uint64_t gVblLastNs;
++uint64_t vblNowNs() {
++	uint64_t ns;
++	absolutetime_to_nanoseconds(mach_absolute_time(), &ns);
++	return ns;
++}
++void vblWait() {
++	constexpr uint32_t D = 0x34C0;
++	const uint32_t hz = gMode.hz, vtot = gMode.vtot, vbs = gMode.vBlank & 0x7fff;
++	if (!gVblSync || !gMode.ok || !hz || vtot < 2 || vbs >= vtot) {
++		IOSleep(hz ? 1000 / hz : 16);
++		return;
++	}
++	const uint64_t frameNs = 1000000000ULL / hz;
++	uint64_t now = vblNowNs(), waitNs = 0;
++	if (mmioRead(D + 0x1b41) & 1) {
++		uint32_t v = mmioRead(D + 0x1b4a) & 0x7fff;
++		if (v < vtot) {
++			uint32_t lines = (vbs + vtot - v) % vtot;
++			waitNs = static_cast<uint64_t>(lines ? lines : vtot) * frameNs / vtot;
++		}
++	}
++	// A blank closer than 1/8 of a frame to the previous tick is the one already served, or the
++	// counter stopped: take the following one, which also keeps a stopped counter at the frame period.
++	if (waitNs && gVblLastNs && now + waitNs < gVblLastNs + frameNs / 8)
++		waitNs += frameNs;
++	if (waitNs)
++		gVblSynced++;
++	else {
++		gVblFree++;
++		uint64_t due = gVblLastNs + frameNs;
++		waitNs = due > now && due - now <= frameNs ? due - now : frameNs;
++	}
++	IODelay(static_cast<unsigned>(waitNs / 1000 ? waitNs / 1000 : 1));
++	gVblLastNs = vblNowNs();
++}
++
+ void tickThread(void *, wait_result_t) {
+ 	for (;;) {
+-		IOSleep(gMode.hz ? 1000 / gMode.hz : 16);
++		vblWait();
+ 		gTicks++;
+ 		if (gFlipOn && gFlipPtr && gMode.ok) {
+ 			uint64_t a = *reinterpret_cast<const volatile uint64_t *>(gFlipPtr);
+@@ -3560,6 +3607,8 @@ void tickThread(void *, wait_result_t) {
+ 		if (gTicks == 600 || gTicks % 36000 == 0)
+ 			LOG("gopfb: tick %u, amtr transactions seen %u; flips written %d rejected %d (%d by polling), last surface %llx -> mc %llx", gTicks,
+ 			    gTxnSeen, gFlipOk, gFlipBad, gFlipPolled, gFlipLast, gFlipLastMc);
++		if (gVblSync && (gTicks == 600 || gTicks % 36000 == 0))
++			LOG("gopfb: vblsync tick %u: %u on OTG0 blank, %u on the frame period", gTicks, gVblSynced, gVblFree);
+ 	}
+ }
+ 
+@@ -4140,6 +4189,8 @@ void displayRouteGopFb(KernelPatcher &patcher, size_t index, mach_vm_address_t a
+ 	}
+ 	gFlipOn = gGopFlipWrites = gRouted && checkKernelArgument("-rmbgopflip");
+ 	LOG("gopfb: HUBP0 flip on 'amtr' %s", gFlipOn ? "ON (only 0x3aca/0x3acb)" : "off");
++	gVblSync = gRouted && checkKernelArgument("-rmbvblsync");  // patch 0054
++	LOG("gopfb: tick %s", gVblSync ? "follows OTG0 V_BLANK_START (-rmbvblsync)" : "by timer (IOSleep)");
+ 	// Patch 0028c: boot of 26/11 00:19 hung at 248.97 s in _engine_initialize -> _engine_vcn_fw_loaded
+ 	// (1 s timeout) while VTDecoderXPCService decoded video, then VMPT/SDMA0 never completed
+ 	// (POLL_REGMEM) and watchdogd panicked. The upstream guard (noVideoEngine, VideoToolbox in
+-- 
+2.43.0
+

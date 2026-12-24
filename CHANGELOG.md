@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0054] - 2026-12-24
+
+### Display tick on the vertical blank behind the boot-arg `-rmbvblsync` (2026-12-24)
+
+Optional, off by default. Without `-rmbvblsync` in the boot-args the video driver behaves as in `v0053` (kext log label still `0043`). To turn it on, add `-rmbvblsync` to `boot-args` in `EFI/OC/config.plist`; to go back, take it out and restart.
+
+- Patch `0054`, in `src/RembrandtGfx/display.cpp`. Measured on the Lenovo 82X5 with macOS 15.8.5 (24H350): the tick thread that delivers the vertical blank interrupt and polls the flip ran at 61.75 Hz (36000 ticks in 583.0 s on two boots of 2026-12-23), while OTG0 scans the 1366 x 768 panel at 60.00 Hz (pixel clock 76224960 Hz, total 1592 x 798).
+- With `-rmbvblsync` the tick sleeps until OTG0 reaches `OTG_V_BLANK_START`, reading the line counter `OTG_STATUS_POSITION` on every turn. With OTG0 off or the counter out of range the turn lasts one frame. No register is written. The log reads `gopfb: tick follows OTG0 V_BLANK_START (-rmbvblsync)` and, at tick 600 and every 36000 ticks, `gopfb: vblsync tick N: A on OTG0 blank, B on the frame period`.
+- A model of the wait over 600 s of simulated time gives 60.000 ticks per second with every tick on the blank, against 61.5 with the timer.
+- New `docs/porte-610m/setup/test-vblsync.sh`: one command that builds the kext, copies the `EFI` folder twice (home folder and `CATREC`), compares the copies, swaps `RembrandtGfx.kext` and adds `-rmbvblsync` to the boot-args, leaving every other key of `config.plist` as it is; `--check` reads the tick rate of the current boot from the driver log (61.79 ticks per second on the log of 2026-12-23); `--undo` restores the copy.
+
 ## [v0053] - 2026-12-24
 
 ### Hardware video (VCN) behind the boot-arg `-rmbvcn` (2026-12-24)
