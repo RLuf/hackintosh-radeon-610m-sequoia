@@ -1,0 +1,222 @@
+From a7bdbe6d4e9ce716798011225c3f86dedfc24509 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 04:23:08 +0000
+Subject: [PATCH] 610m: -rmbsensors publishes die temperature and clocks in the
+ I/O Registry
+
+The accelerator's PerformanceStatistics reports 0 for "Temperature(C)",
+"Core Clock(MHz)", "Memory Clock(MHz)" and "Fan Speed(%)" on the 610M
+(macOS 15.8.5, 24H350): those counters come from PowerPlay, and the SMU
+software IP is replaced by the kext's stubs.
+
+With the boot-arg -rmbsensors a thread samples every 2 s, read-only:
+
+- THM_TCON_CUR_TMP, THM segment 0 (0x16600) offset 0, byte 0x59800 of the
+  register aperture: the SMN address Linux k10temp reads. CUR_TEMP is
+  bits 31:21 in 0.125 C, minus 49 C when CUR_TEMP_RANGE_SEL (bit 19) is
+  set. The APU has one die, so this is the GPU temperature.
+- GetGfxclkFrequency (0x17) and GetFclkFrequency (0x18), the PMFW queries
+  of patch 0035, under the mailbox lock.
+
+Each sample replaces the "RMBSensors" dictionary on
+AMDRadeonX6000_AMDNavi23GraphicsAccelerator: "Temperature(C)",
+"Temperature(mC)", "Core Clock(MHz)", "Fabric Clock(MHz)", the raw
+THM_TCON_CUR_TMP, "Samples" and "Interval(ms)".
+
+  ioreg -rc AMDRadeonX6000_AMDNavi23GraphicsAccelerator -k RMBSensors
+
+The log gets the first sample and a min/max line every 60 s. Sampling
+pauses from WillSleep, WillPowerOff and WillRestart and resumes at
+HasPoweredOn. Without the boot-arg nothing changes.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/firmware.cpp |   1 +
+ src/RembrandtGfx/rmb.hpp      |   3 +-
+ src/RembrandtGfx/smu.cpp      | 104 +++++++++++++++++++++++++++++++++-
+ 3 files changed, 104 insertions(+), 4 deletions(-)
+
+diff --git a/src/RembrandtGfx/firmware.cpp b/src/RembrandtGfx/firmware.cpp
+index 56d8927..01b2a23 100644
+--- a/src/RembrandtGfx/firmware.cpp
++++ b/src/RembrandtGfx/firmware.cpp
+@@ -84,6 +84,7 @@ IOReturn powerHandler(void *, void *, UInt32 type, IOService *, void *arg, vm_si
+ 		gEdpLinkPause = true;
+ 	}
+ 	else if (type == kIOMessageSystemHasPoweredOn) {
++		smuSensorsResume();  // patch 0056
+ 		diskLogSleep(false);
+ 		gKiqSleepSkip = false;
+ 		edpAllowPowerOff(nullptr);  // aborted or finished sleep: wake training OFFs must stay NULLed
+diff --git a/src/RembrandtGfx/rmb.hpp b/src/RembrandtGfx/rmb.hpp
+index f3bfe4c..517908a 100644
+--- a/src/RembrandtGfx/rmb.hpp
++++ b/src/RembrandtGfx/rmb.hpp
+@@ -211,7 +211,8 @@ void shaderDump(const char *why);  // patch 0033: shader code at a hang, HDP flu
+ void waveDump(const char *why);
+ void smuClockLog(const char *why);  // patch 0035 (-rmbsmuclk): GFXCLK/FCLK from the PMFW
+ void smuClockInit();
+-void smuWatchStop();  // patch 0036: stop the -rmbsmuclkwatch thread (power handler)  // patch 0034: live wave state (PC, STATUS, counters) at a hang
++void smuWatchStop();  // patch 0036: stop the -rmbsmuclkwatch thread (power handler)
++void smuSensorsResume();  // patch 0056: -rmbsensors reads again after wake (power handler)  // patch 0034: live wave state (PC, STATUS, counters) at a hang
+ extern bool gWaveDump;  // -rmbwavedump
+ void mmhubDump(const char *why);  // 0 when the context is disabled
+ void gartCensus(const char *when);
+diff --git a/src/RembrandtGfx/smu.cpp b/src/RembrandtGfx/smu.cpp
+index e7d8ab0..53a254c 100644
+--- a/src/RembrandtGfx/smu.cpp
++++ b/src/RembrandtGfx/smu.cpp
+@@ -10,6 +10,7 @@
+ 
+ #include "rmb.hpp"
+ #include <IOKit/IOLib.h>
++#include <IOKit/IOService.h>
+ 
+ namespace {
+ 
+@@ -41,6 +42,14 @@ enum : uint32_t {
+ 	PPSMC_MSG_PowerUpJpeg = 0x22,
+ };
+ bool gSmuClk, gSmuClkWatch, gGfxRange;
++// Patch 0056 (-rmbsensors): die temperature and clocks published in the I/O Registry, read-only.
++// THM segment 0 is 0x16600 (dword index) and THM_TCON_CUR_TMP is its offset 0: byte 0x59800 of the
++// register aperture, the same SMN address Linux k10temp reads (CUR_TEMP = bits 31:21 in 0.125 C,
++// minus 49 C when CUR_TEMP_RANGE_SEL, bit 19, is set). On an APU the die is one: this is the GPU's
++// temperature. Clocks: the same two PMFW queries as patch 0035.
++bool gSensors;
++volatile bool gSensorsPause;  // sleep: no register or mailbox access until the system has powered on
++constexpr uint32_t ThmTconCurTmp = 0x16600;
+ volatile bool gSmuWatchStop;  // patch 0036: set by the power handler before shutdown/restart/sleep
+ IOLock *gSmuLock;  // patch 0036: the watch thread and the hang path share the MP1 mailbox
+ 
+@@ -62,7 +71,7 @@ uint32_t sendMsg(uint32_t msg, uint32_t &arg, int ms = 1000) {
+ 	uint32_t stage = rmbStage();
+ 	bool armed = stage == 3 && rmbStage3Armed();
+ 	bool allowed = msg == PPSMC_MSG_GetSmuVersion || (armed && msg == PPSMC_MSG_DisallowGfxOff) ||
+-	               (armed && gSmuClk && (msg == PPSMC_MSG_GetGfxclkFrequency || msg == PPSMC_MSG_GetFclkFrequency)) ||
++	               (armed && (gSmuClk || gSensors) && (msg == PPSMC_MSG_GetGfxclkFrequency || msg == PPSMC_MSG_GetFclkFrequency)) ||
+ 	               (armed && gGfxRange && (msg == PPSMC_MSG_GetEnabledSmuFeatures || msg == PPSMC_MSG_SetSoftMaxGfxClk)) ||
+ 	               (armed && rmbVcn() &&
+ 	                (msg == PPSMC_MSG_GetEnabledSmuFeatures || msg == PPSMC_MSG_PowerUpVcn || msg == PPSMC_MSG_PowerUpJpeg)) ||
+@@ -120,6 +129,87 @@ void smuClockWatch(void *, wait_result_t) {
+ 	}
+ }
+ 
++// Patch 0056: milli-degrees Celsius from THM_TCON_CUR_TMP; false when the register reads as absent.
++bool thmDecode(uint32_t raw, int32_t &mC) {
++	if (!raw || raw == 0xFFFFFFFF)
++		return false;
++	mC = static_cast<int32_t>(raw >> 21) * 125;
++	if (raw & (1u << 19))
++		mC -= 49000;
++	return mC > -40000 && mC < 150000;
++}
++
++void sensorNumber(OSDictionary *d, const char *key, uint64_t v) {
++	if (auto n = OSNumber::withNumber(v, 32)) {
++		d->setObject(key, n);
++		n->release();
++	}
++}
++
++// Every 2 s: one register read and two PMFW queries, then a fresh "RMBSensors" dictionary on the
++// accelerator (ioreg -rc AMDRadeonX6000_AMDNavi23GraphicsAccelerator -k RMBSensors). A log line at
++// the first sample and then only the 60 s min/max summary. A PMFW query that stops answering ends
++// the clock part; the temperature goes on.
++void smuSensorThread(void *, wait_result_t) {
++	constexpr uint64_t Timeout = 120ULL * 1000 * 1000 * 1000;
++	auto matching = IOService::serviceMatching("AMDRadeonX6000_AMDNavi23GraphicsAccelerator");
++	auto accel = matching ? IOService::waitForMatchingService(matching, Timeout) : nullptr;
++	OSSafeReleaseNULL(matching);
++	if (!accel) {
++		LOG("sensors: no accelerator, nothing published");
++		return;
++	}
++	bool clocks = true;
++	int32_t minT = 0x7fffffff, maxT = -0x7fffffff;
++	uint32_t minG = ~0u, maxG = 0, samples = 0;
++	for (uint32_t tick = 1;; tick++) {
++		IOSleep(2000);
++		if (gSensorsPause)
++			continue;
++		uint32_t raw = mmioRead(ThmTconCurTmp), g = 0, f = 0;
++		int32_t mC = 0;
++		bool tOk = thmDecode(raw, mC);
++		if (clocks) {
++			uint32_t rg = sendMsg(PPSMC_MSG_GetGfxclkFrequency, g, 100), rf = sendMsg(PPSMC_MSG_GetFclkFrequency, f, 100);
++			if (rg != 1 || rf != 1) {
++				LOG("sensors: clock query resp %u/%u, clocks no longer read", rg, rf);
++				clocks = false;
++			}
++		}
++		if (gSensorsPause)
++			continue;
++		auto d = OSDictionary::withCapacity(8);
++		if (!d)
++			continue;
++		samples++;
++		sensorNumber(d, "Samples", samples);
++		sensorNumber(d, "Interval(ms)", 2000);
++		sensorNumber(d, "THM_TCON_CUR_TMP", raw);
++		if (tOk) {
++			sensorNumber(d, "Temperature(C)", static_cast<uint32_t>((mC + 500) / 1000));
++			sensorNumber(d, "Temperature(mC)", static_cast<uint32_t>(mC));
++			if (mC < minT) minT = mC;
++			if (mC > maxT) maxT = mC;
++		}
++		if (clocks) {
++			sensorNumber(d, "Core Clock(MHz)", g);
++			sensorNumber(d, "Fabric Clock(MHz)", f);
++			if (g < minG) minG = g;
++			if (g > maxG) maxG = g;
++		}
++		accel->setProperty("RMBSensors", d);
++		d->release();
++		if (samples == 1)
++			LOG("sensors: first sample: THM_TCON_CUR_TMP %08x = %d.%03d C%s, GFXCLK %u MHz, FCLK %u MHz", raw, mC / 1000,
++			    mC % 1000, tOk ? "" : " (not valid)", g, f);
++		if (tick % 30 == 0 && maxT > -0x7fffffff) {
++			LOG("sensors t+%us: temperature %d..%d mC, GFXCLK %u..%u MHz, %u samples", tick * 2, minT, maxT,
++			    minG == ~0u ? 0 : minG, maxG, samples);
++			minT = 0x7fffffff, maxT = -0x7fffffff, minG = ~0u, maxG = 0;
++		}
++	}
++}
++
+ uint8_t gContext[0x100];  // opaque handle handed back to TTL
+ uint32_t gPmfwResp, gPmfwVersion;  // what GetSmuVersion returned at this boot (stage 3 preflight)
+ 
+@@ -222,6 +312,12 @@ uint64_t smuHwInit(uint64_t handle, uint64_t in, uint64_t out, uint64_t, uint64_
+ 			thread_deallocate(t);
+ 		LOG("smuclk watch: started (every 2 s)");
+ 	}
++	if (gSensors && !smu0036Started) {  // patch 0056
++		thread_t t;
++		if (kernel_thread_start(smuSensorThread, nullptr, &t) == KERN_SUCCESS)
++			thread_deallocate(t);
++		LOG("sensors: started (every 2 s)");
++	}
+ 	smu0036Started = true;
+ 	applyGcGolden();
+ 	startGoldenGuard();
+@@ -257,13 +353,15 @@ void smuClockLog(const char *why) {
+ 	LOG("smuclk %s: GFXCLK %u MHz (resp %u), FCLK %u MHz (resp %u)", why, g, rg, f, rf);
+ }
+ 
+-void smuWatchStop() { gSmuWatchStop = true; }  // patch 0036, called by powerHandler
++void smuWatchStop() { gSmuWatchStop = true, gSensorsPause = true; }  // patch 0036, called by powerHandler
++void smuSensorsResume() { gSensorsPause = false; }  // patch 0056, called by powerHandler once powered on
+ 
+ void smuClockInit() {
+ 	gSmuClkWatch = checkKernelArgument("-rmbsmuclkwatch");  // patch 0036
+ 	gGfxRange = checkKernelArgument("-rmbgfxrange");        // patch 0036
+ 	gSmuClk = checkKernelArgument("-rmbsmuclk") || gSmuClkWatch;
+-	if ((gSmuClk || gGfxRange || rmbVcn()) && !gSmuLock) {
++	gSensors = checkKernelArgument("-rmbsensors");  // patch 0056
++	if ((gSmuClk || gGfxRange || gSensors || rmbVcn()) && !gSmuLock) {
+ 		gSmuLock = IOLockAlloc();
+ 		if (!gSmuLock)
+ 			LOG("smu: IOLockAlloc failed, mailbox runs without a lock");
+-- 
+2.43.0
+

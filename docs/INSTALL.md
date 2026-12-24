@@ -155,12 +155,13 @@ With the driver up it shows `"MetalPluginName" = "AMDRadeonX6000MTLDriver"`, the
 
 ## Optional features
 
-Two features of the driver are off by default. Each one is turned on by adding one word to `boot-args` in `EFI/OC/config.plist` (`NVRAM` > `Add` > `7C436110-AB2A-4BBB-A880-FE41995C9F82`) and turned off by taking it out and restarting. Without them the driver behaves as in `v0052`.
+Three features of the driver are off by default. Each one is turned on by adding one word to `boot-args` in `EFI/OC/config.plist` (`NVRAM` > `Add` > `7C436110-AB2A-4BBB-A880-FE41995C9F82`) and turned off by taking it out and restarting. Without them the driver behaves as in `v0052`.
 
 | Boot-arg | Since | What it does | In the driver log |
 |---|---|---|---|
 | `-rmbvcn` | `v0053` | Hardware video (VCN): the kext serves the VCN 3.1.1 firmware, sets the MMHUB table for this chip and powers the VCN and JPEG blocks up through the SMU. From `v0055` the H.264 and HEVC codecs are published on request, after the checks below. | lines starting with `vcn:` |
 | `-rmbvblsync` | `v0054` | The display tick follows the vertical blank of the panel instead of a timer. Measured on the Lenovo 82X5 (macOS 15.8.5): 60.00 ticks per second, against 61.75 with the timer on a 60.00 Hz panel. | `gopfb: tick follows OTG0 V_BLANK_START (-rmbvblsync)` |
+| `-rmbsensors` | `v0056` | Every 2 s, read-only, the kext reads the die temperature and the GFX and fabric clocks and publishes them as the `RMBSensors` dictionary of the accelerator. Read with `ioreg -rc AMDRadeonX6000_AMDNavi23GraphicsAccelerator -k RMBSensors`. Measured on the Lenovo 82X5 (macOS 15.8.5): 53.75 C at rest to 98.0 C under the test run, GFX clock 400 to 1900 MHz, fabric clock 1200 MHz. | `RMBSensors` on `AMDRadeonX6000_AMDNavi23GraphicsAccelerator` |
 
 `docs/porte-610m/setup/test-vcn.sh` and `test-vblsync.sh` in the repository add the boot-arg after copying the whole `EFI` folder twice, and put the copy back with `--undo`.
 

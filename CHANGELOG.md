@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0056] - 2026-12-24
+
+### Die temperature and clocks behind the boot-arg `-rmbsensors` (2026-12-24)
+
+- Patch `0056`: with `-rmbsensors` the kext samples every 2 s, read-only, the die temperature (`THM_TCON_CUR_TMP`, register aperture byte `0x59800`, the SMN address Linux `k10temp` reads) and the GFX and fabric clocks (PMFW queries `0x17` and `0x18`), and publishes them as the `RMBSensors` dictionary on `AMDRadeonX6000_AMDNavi23GraphicsAccelerator`: `Temperature(C)`, `Temperature(mC)`, `Core Clock(MHz)`, `Fabric Clock(MHz)`, `THM_TCON_CUR_TMP`, `Samples`, `Interval(ms)`.
+- Read with `ioreg -rc AMDRadeonX6000_AMDNavi23GraphicsAccelerator -k RMBSensors`.
+- Sampling pauses at sleep, shutdown and restart and resumes when the system has powered on. Without the boot-arg nothing changes (kext log label still `0043`).
+
 ## [v0055] - 2026-12-24
 
 ### Hardware video (VCN): codecs published on request, test in stages (2026-12-24)
