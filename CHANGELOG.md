@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0052] - 2026-12-24
+
+The release number is now the number of the last patch in the series. `v0052` follows `v0045`; patches `0046` to `0051` were already in `v0045`.
+
 ### RembrandtGfx: pipeBankXor 0 applied at rmbstage=3 (2026-12-19, issue #8, patch 0052)
 
 - `docs/porte-610m/patches/0052-*.patch`, `umdRoute()`: the `HwlComputePipeBankXor` -> 0 patch, on by default in upstream RembrandtGfx with `-rmbnoxor0` as opt-out, runs at `rmbstage=3`. Patches `0001` and `0002` had left it out in every probe stage (1, 2 and 3), so the log said `pipeBankXor 0 off` and textures outside the display (swizzle modes 22 and 27) came out block-scrambled in Finder folders, icons, Dock menus, emoji and Chrome. Stages 1 and 2 still leave it out; `-rmbnoxor0` still turns it off. Kext log label stays `0043`.
@@ -22,6 +26,42 @@ The video driver is unchanged.
 
 - `docs/TROUBLESHOOTING.md` and the README table: `VFCT table: NOT published by macOS` in the driver installer, seen on macOS 15.8.5 (24H350) with v0044 on the Lenovo 82X5. The table is copied from Linux on the same computer and passed with `--vfct`; each computer needs its own.
 - New `docs/MANUAL-INSTALL.md`: the installation command by command, as run on the reference machine: `diskutil list internal` to find the EFI partition, rehearsal, `--apply`, second copy of the EFI on a FAT32/exFAT volume, restart, `check-610m.sh`, and the way back through the rescue USB stick or Linux.
+
+### Installer: the whole installation in one command (2026-12-23)
+
+- `installer/install-610m.sh --apply` runs the installation from start to end: after the `YES` it backs up, installs, leaves the check to run by itself at the first login after the restart and asks `Restart now?` (`YES` restarts through System Events, or `shutdown -r` when that is refused).
+- New `installer/after-restart.sh`, called by the LaunchAgent `io.github.rluf.radeon610m.check`: at the first login after a restart it runs `check-610m.sh`, saves the report as `~/Radeon610M-backup/after-restart-<date-time>.txt`, opens it on the screen, records the result and removes the LaunchAgent. A login with no restart leaves it for the next start. `--no-auto-check` installs without it; a check by hand after the restart and `--undo` cancel it.
+- `--apply` keeps a copy of the installer in `~/Radeon610M-backup/tool/`: the check and `--undo` run from there when the folder it was run from is gone.
+- EFI partition: when OpenCore does not expose the `boot-path` variable, the installer opens the EFI partitions of the Mac and takes the one with `EFI/OC/config.plist`; with more than one, the one on the disk macOS runs from, otherwise it lists them and stops. Partitions it opened are closed at the end.
+- `VFCT` table: when macOS does not publish it, the installer looks for `VFCT*.bin` / `VFCT*.aml` in `~/Radeon610M-backup`, next to the script, in `Downloads`, on the Desktop, on the EFI partition (`SysReport/ACPI`, `EFI/OC`, root) and at the root of the mounted disks, takes the first that holds the video BIOS of the `1002:1506` and shows it with the maker's name from the table (`radeon610m.py vfct-info`). The table used by `--apply` is kept as `~/Radeon610M-backup/VFCT.bin`.
+- Run as root, the backups, the record and the LaunchAgent go to the home folder of the person logged in (`SUDO_USER`, else the owner of `/dev/console`) and are handed to that person.
+- Two `--apply` in the same second no longer share a backup folder.
+- `tools/test-installer-flow.sh`: 71 checks, with stand-ins for `diskutil list`, `id`, `dscl`, `osascript`, `shutdown` and `open`.
+- `docs/INSTALL.md`, `installer/README.md`, `tools/README.md` and `AGENTS.md` describe it.
+
+### Release workflow: notes from the CHANGELOG (2026-12-23)
+
+- `.github/workflows/release.yml` builds the notes of the release with `tools/release-notes.sh`: the opening paragraph, the section of the version in `CHANGELOG.md` and the recommendation text at the end. A run for a release that already exists also rewrites its notes. The run stops before publishing when the CHANGELOG has no section for the tag.
+
+### Installer: Apple's command line tools requested by the installer (2026-12-22)
+
+- `installer/install-610m.sh`: on a macOS without `python3` (a new installation has only the `/usr/bin/python3` stub) the installer no longer stops asking for `xcode-select --install`. It requests Apple's command line tools itself, tells the user to click Install and accept the license in Apple's window, waits (up to 2 hours, `CLT_WAIT_SECONDS`) and continues by itself. The stub is not called while the tools are missing, so only one Apple window opens. Over SSH, where Apple's installer has no window, it stops saying to run on the Mac's own screen.
+- `--undo` no longer needs `python3`: the restore of `EFI/OC` runs before that step.
+- New `tools/test-installer-python.sh`: 12 checks of that step with stand-ins for `xcode-select` and the stub.
+- `docs/INSTALL.md`, `installer/README.md`, `tools/README.md` and `AGENTS.md` describe it.
+
+### Installer: card detection, hooks check, second EFI copy and post-boot check (2026-12-22)
+
+- New `installer/gpus.json`: the cards the installer knows. `1002:1506` is the supported one, with the PCI revisions (C1, C2) and the macOS builds (24H32, 24H241, 24H326, 24H350) on record, each with its source. The Radeon 680M, 780M/760M, the other RDNA and the Vega integrated graphics are listed as unsupported with the reason; Intel and Nvidia have a line per vendor.
+- `install-610m.sh` lists the graphics cards of the computer and exits with code 3, before anything is written, when none of them has a driver here; `--gpu-path` does not get around it. A 610M with a PCI revision not on record passes the check with a warning and needs `--unverified-revision` for `--apply`.
+- When the macOS build is not on record for the card, the installer runs the hooks check given with `--hooks-check FILE` (default: `confere-ganchos.py` next to the script, when present) and exits with code 3 if it fails.
+- `--apply` makes a second copy of `EFI/OC` inside the EFI partition (`EFI/OC-backup-610m`, with a note on how to put it back), when there is room. It can be put back from Linux, Windows or the UEFI shell by renaming two folders. A later `--apply` keeps the copy from before the driver.
+- `--undo` restores the newest backup made before the driver went in (a second `--apply` backs up an EFI that already has it), and uses `EFI/OC-backup-610m` when that macOS has no `~/Radeon610M-backup/`.
+- `--apply` leaves a record of the boot it ran in. The first run with no options after the restart is the post-boot check, and points to `--undo` if the driver did not come up. `--check` runs it at any time.
+- The installed 610M, which OpenCore presents with `device-id` `73FF`, is recognized by its hardware ID or by `ATY,bin_image`.
+- `check-610m.sh`: the Metal check reads `MetalPluginName`, the Metal driver the accelerator declares in its own registry entry (`AMDRadeonX6000MTLDriver`; the same key inside dictionaries of other entries is not taken), read without going through the text of `system_profiler`. `system_profiler` is the second source, read in both forms of its line, `Metal Support: Metal 3` and `Metal: Supported`, and a line that reports Metal as not supported fails the check (macOS 15.8.5). The driver log line says the label is the video driver's.
+- New `tools/test-installer-flow.sh`: 41 checks of the whole flow with stand-ins for the macOS commands.
+- `docs/INSTALL.md`, `installer/README.md`, `tools/README.md` and `AGENTS.md` describe it.
 
 ## [v0045] - 2026-12-23
 

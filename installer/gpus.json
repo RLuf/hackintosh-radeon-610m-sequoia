@@ -1,0 +1,40 @@
+{
+  "about": "Graphics cards known to the Radeon 610M driver installer. Part of https://github.com/RLuf/hackintosh-radeon-610m-sequoia (GPL-2.0-only, Copyright (C) 2026 Roger Luft). A card is 'supported' only with a measured boot on record; 'source' says where.",
+  "gpus": [
+    {
+      "id": "1002:1506",
+      "name": "AMD Radeon 610M (Mendocino)",
+      "state": "supported",
+      "driver": "RembrandtGfx",
+      "revisions": {
+        "c1": "Ryzen 5 7520U: Lenovo IdeaPad 1 82X5 (reference machine), HP 14-em0021la (issue #1)",
+        "c2": "Ryzen 3 7320U: presented as C1 by the driver since v0043 (patch 0051; issues #3 and #6)"
+      },
+      "macos": {
+        "24H32": "15.8.1, Lenovo 82X5 (reference machine)",
+        "24H241": "15.8.3, HP 14-em0021la (issue #1), Asus E1404FA (issue #3)",
+        "24H326": "15.8.4, HP 15 with Ryzen 3 7320U (issue #6)",
+        "24H350": "15.8.5, Lenovo 82X5 (reference machine), release v0044: stage 3 preflight passed, 46592-byte ROM on the device, Metal command buffer completed"
+      },
+      "source": "patch 0001, README"
+    },
+    {"id": "1002:1681", "name": "AMD Radeon 680M (Rembrandt)", "state": "unsupported",
+     "reason": "this driver attaches only to 1002:1506; the 680M is the card of the project this port started from (caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)", "source": "patch 0001"},
+    {"id": "1002:15bf", "name": "AMD Radeon 780M/760M (Phoenix)", "state": "unsupported", "reason": "this driver attaches only to 1002:1506", "source": "patch 0001"},
+    {"id": "1002:164e", "name": "AMD Radeon Graphics (Raphael)", "state": "unsupported", "reason": "this driver attaches only to 1002:1506", "source": "patch 0001"},
+    {"id": "1002:1900", "name": "AMD Radeon integrated graphics (RDNA)", "state": "unsupported", "reason": "this driver attaches only to 1002:1506", "source": "patch 0001"},
+    {"id": "1002:1901", "name": "AMD Radeon integrated graphics (RDNA)", "state": "unsupported", "reason": "this driver attaches only to 1002:1506", "source": "patch 0001"},
+    {"id": "1002:150e", "name": "AMD Radeon integrated graphics (RDNA)", "state": "unsupported", "reason": "this driver attaches only to 1002:1506", "source": "patch 0001"},
+    {"id": "1002:15d8", "name": "AMD Radeon Vega (Picasso)", "state": "unsupported", "reason": "no driver for the Vega integrated graphics in this project", "source": "patch 0001"},
+    {"id": "1002:15dd", "name": "AMD Radeon Vega (Raven Ridge)", "state": "unsupported", "reason": "no driver for the Vega integrated graphics in this project", "source": "patch 0001"},
+    {"id": "1002:1636", "name": "AMD Radeon Graphics (Renoir)", "state": "unsupported", "reason": "no driver for the Vega integrated graphics in this project", "source": "patch 0001"},
+    {"id": "1002:1638", "name": "AMD Radeon Graphics (Cezanne)", "state": "unsupported", "reason": "no driver for the Vega integrated graphics in this project", "source": "patch 0001"},
+    {"id": "1002:164c", "name": "AMD Radeon Graphics (Lucienne)", "state": "unsupported", "reason": "no driver for the Vega integrated graphics in this project", "source": "patch 0001"},
+    {"id": "1002:15e7", "name": "AMD Radeon Graphics (Barcelo)", "state": "unsupported", "reason": "no driver for the Vega integrated graphics in this project", "source": "patch 0001"}
+  ],
+  "vendors": {
+    "8086": {"state": "native", "reason": "Intel graphics use Apple's own driver, configured in the OpenCore EFI; this installer has nothing to install for them"},
+    "10de": {"state": "unsupported", "reason": "macOS Sequoia has no driver for Nvidia cards"},
+    "1002": {"state": "unsupported", "reason": "not a card this installer has a driver for; AMD cards with Apple's own driver are configured in the OpenCore EFI"}
+  }
+}

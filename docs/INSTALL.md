@@ -17,7 +17,7 @@ No macOS on the computer yet? Install it first with [fzmacinstall](https://githu
 | Laptop with an **AMD Radeon 610M** (`1002:1506`: Ryzen 5 7520U, Ryzen 3 7320U and other Mendocino chips) | `System Information` > `Graphics/Displays` shows `Device ID: 0x1506` |
 | **macOS Sequoia 15.8.1** installed and booting through **OpenCore** | `sw_vers -productVersion` prints `15.8.1` |
 | **Lilu** in the EFI (if missing, the installer adds the official Lilu 1.7.2) | `EFI/OC/Kexts/Lilu.kext` |
-| Apple's command line tools (for `python3`) | `python3 --version`. If missing: `xcode-select --install` |
+| Apple's command line tools (for `python3`) | Nothing to do: if they are missing, the installer asks macOS for them, Apple's window opens, you click **Install** and accept the license, and the installer waits and continues by itself |
 | Internet access (to download the driver, unless you have the release `.zip`) | — |
 
 **Reference machine:** Lenovo IdeaPad 1 `82X5` (Ryzen 5 7520U), BIOS set to 2048 MB of video memory. Tell us how it went on your machine in an [issue](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues).
@@ -52,15 +52,16 @@ bash install-610m.sh
 
 The installer shows, in this order:
 
-1. the macOS version;
-2. the **GPU path** (on the Lenovo 82X5: `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`);
-3. the **VFCT table** (the video BIOS stored by the motherboard firmware);
-4. the generated ROM (46,592 bytes on the Lenovo 82X5);
-5. the downloaded and verified driver;
-6. the EFI partition OpenCore booted from (it asks for your password to mount it);
-7. the exact list of changes to `config.plist`.
+1. the macOS version and build;
+2. the **graphics cards** it found, each one marked supported or not, and whether this macOS build is on record for the 610M (the list is `installer/gpus.json`);
+3. the **GPU path** (on the Lenovo 82X5: `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`);
+4. the **VFCT table** (the video BIOS stored by the motherboard firmware); when macOS does not publish it, the copy the installer found and the maker's name written in it;
+5. the generated ROM (46,592 bytes on the Lenovo 82X5);
+6. the downloaded and verified driver;
+7. the EFI partition OpenCore booted from (it asks for your password to mount it); when OpenCore does not say which one, the EFI partition of this Mac that holds `EFI/OC/config.plist`;
+8. the exact list of changes to `config.plist`.
 
-If any item fails, it stops and says why. See [Common problems](#common-problems).
+If any item fails, it stops and says why. A computer with no Radeon 610M (`1002:1506`) is refused here, before anything is written. See [Common problems](#common-problems).
 
 Prefer to follow every command with its expected answer, including the search for the EFI partition, a second copy of the EFI and the way back through Linux? See [Installing the driver by hand](MANUAL-INSTALL.md).
 
@@ -70,35 +71,43 @@ Prefer to follow every command with its expected answer, including the search fo
 bash install-610m.sh --apply
 ```
 
-It repeats the check, shows what it will do and continues only if you type `YES`. Then it:
+This one command does the whole installation. It repeats the check, shows what it will do and continues only if you type `YES`. Then it:
 
 1. copies the **whole EFI** to `~/Radeon610M-backup/<date-time>/`;
-2. copies `RembrandtGfx.kext` (and `Lilu.kext`, if it was missing) to `EFI/OC/Kexts`;
-3. writes `config.plist` with:
+2. copies `EFI/OC` again to `EFI/OC-backup-610m`, inside the EFI partition, when there is room (this copy can be put back from any system);
+3. copies `RembrandtGfx.kext` (and `Lilu.kext`, if it was missing) to `EFI/OC/Kexts`;
+4. writes `config.plist` with:
    - `RembrandtGfx.kext` in `Kernel > Add`, right after Lilu;
    - in the GPU's `DeviceProperties`: `device-id` `FF730000`, `ATY,bin_image` (the generated ROM), `CFG_NO_BOOT_PWDN`, `CFG_USE_AGDC` and `model`;
-   - the boot-args `rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear` (the ones you already had, like `-v`, stay).
+   - the boot-args `rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear` (the ones you already had, like `-v`, stay);
+5. keeps in `~/Radeon610M-backup/` the VFCT table it used and, in `~/Radeon610M-backup/tool/`, a copy of the installer, so the check and the way back do not depend on the folder you ran it from;
+6. leaves the check ready to run by itself at the first login after the restart;
+7. asks `Restart now?`: `YES` restarts the Mac, Enter leaves it for later.
+
+Run from a root shell (`sudo -s`), the backups and the check go to the home folder of the person logged in at the Mac, not to root's.
 
 ## Step 5 — Restart and check
 
-Restart and, back in macOS, run in Terminal:
+Restart (or answer `YES` to the question above) and log in. About a minute later a report opens on the screen saying whether the driver came up; it is saved as `~/Radeon610M-backup/after-restart-<date-time>.txt`. The check runs once. To run it again at any time:
 
 ```bash
-bash check-610m.sh
+bash ~/Radeon610M-backup/tool/install-610m.sh --check
 ```
 
-If every check passes, macOS is using the GPU. To exercise Metal, use an app like Geekbench (Metal GPU test) or pick the animated *Sequoia* wallpaper in `System Settings` > `Wallpaper`.
+These are the same checks as `bash check-610m.sh`. `--apply --no-auto-check` installs without leaving the check to run by itself. If every check passes, macOS is using the GPU. To exercise Metal, use an app like Geekbench (Metal GPU test) or pick the animated *Sequoia* wallpaper in `System Settings` > `Wallpaper`.
 
 ## If it does not boot
 
 1. Boot from the **rescue USB stick** (Step 1).
-2. In Terminal, in the installer folder:
+2. In Terminal, in the installer folder (on the macOS where you installed, a copy is in `~/Radeon610M-backup/tool/`):
 
    ```bash
    bash install-610m.sh --undo
    ```
 
-   It restores `EFI/OC` from the newest backup (asks for `YES`).
+   It restores `EFI/OC` as it was before the driver (asks for `YES`). On a macOS that has no `~/Radeon610M-backup/`, it uses the copy `EFI/OC-backup-610m` from the EFI partition.
+
+   From Linux, Windows or the UEFI shell there is no script to run: in the EFI partition, rename `EFI/OC` to `EFI/OC-with-610m` and `EFI/OC-backup-610m` to `EFI/OC`.
 3. Restart normally. Open an [issue](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues) with the laptop model, the Step 3 output and, if it exists, the file `/private/var/log/rmb-msgbuf.log`.
 
 ---
@@ -108,13 +117,15 @@ If every check passes, macOS is using the GPU. To exercise Metal, use an app lik
 Trouble installing macOS itself, such as `PKDownloadError error 8` or a long freeze on the installer's first boot? See [Hackintosh troubleshooting](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/blob/main/docs/TROUBLESHOOTING.md).
 
 **"VFCT table: NOT published by macOS"**
-Get the table from Linux booted from a USB stick (any live USB, such as Ubuntu):
+The installer then looks for a copy of the table by itself, in this order: `~/Radeon610M-backup/VFCT.bin` (kept by an earlier installation), a file `VFCT*.bin` or `VFCT*.aml` next to the installer, in `Downloads` or on the Desktop, the tables OpenCore dumps to the EFI partition (`SysReport/ACPI/VFCT*.aml`), `EFI/OC` and the root of the EFI partition, and the root of every mounted disk. It uses the first file that holds the video BIOS of the `1002:1506` and shows which one, with the maker's name written in the table.
+
+When it finds none, get the table once, on this same computer, from Linux booted from a USB stick (any live USB, such as Ubuntu):
 
 ```bash
-sudo cp /sys/firmware/acpi/tables/VFCT ~/VFCT.bin
+sudo cat /sys/firmware/acpi/tables/VFCT > VFCT.bin
 ```
 
-Copy `VFCT.bin` to macOS and run `bash install-610m.sh --vfct ~/VFCT.bin`. Use the table of the same computer: each machine has its own. Seen on macOS 15.8.5 (24H350); details in [Hackintosh troubleshooting](TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer).
+Put `VFCT.bin` in the `Downloads` folder of macOS, or leave the USB stick that has it plugged in, and run the same command again. `--vfct FILE` names a file anywhere else. The table has to come from the same computer: another model carries another video BIOS. Details in [Hackintosh troubleshooting](TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer).
 
 **"could not build the GPU path"**
 Use acidanthera's [gfxutil](https://github.com/acidanthera/gfxutil/releases): run `./gfxutil` and look for the line with `1002:1506`. The text after `=` is the path. Then run `bash install-610m.sh --gpu-path 'PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)'`, using yours.
@@ -125,8 +136,8 @@ The installer uses 2048 MB, the Lenovo 82X5 BIOS value. If your BIOS reserves an
 **CPU power module (optional, `--power`)**
 `bash install-610m.sh --power --apply` also installs `MendocinoPowerManagement.kext`, which lets the processor rest (C1, and C2 with the boot-arg `-rmbpmidle-c2`) when idle. It only runs on the Ryzen 5 7520U (family 23, model 160) and on macOS 15.6 to 15.8; on any other processor the installer stops before writing. `--undo` takes it out together with the rest.
 
-**"could not find the partition OpenCore booted from"**
-List partitions with `diskutil list`, find the `EFI` partition of the disk with OpenCore and pass it: `--efi disk0s1`.
+**"more than one EFI partition has OpenCore"**
+OpenCore names the partition it started from only when its configuration exposes the `boot-path` variable. Without it the installer opens every EFI partition of the Mac and takes the one that holds `EFI/OC/config.plist`; with more than one, the one on the disk macOS runs from. When that does not settle it, it lists them and stops: run the command again with the right one, e.g. `--efi disk0s1`.
 
 **macOS is not 15.8.1**
 The driver adapts Apple binaries measured on 15.8.1 (24H32). On the same Lenovo 82X5 it runs Metal and the GPU-composited desktop on 15.8.5 (24H350), and it has run on 15.8.3 (24H241) and 15.8.4 (24H326). On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
@@ -152,7 +163,7 @@ Measured on the Lenovo IdeaPad 1 82X5 (details in the [README](../README.md) and
 
 ## Uninstall
 
-`bash install-610m.sh --undo` restores the `EFI/OC` from before the installation. Backups stay in `~/Radeon610M-backup/`; delete them when you no longer need them.
+`bash install-610m.sh --undo` restores the `EFI/OC` from before the installation. Backups stay in `~/Radeon610M-backup/` and in `EFI/OC-backup-610m`; delete them when you no longer need them.
 
 ---
 

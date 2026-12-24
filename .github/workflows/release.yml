@@ -75,17 +75,25 @@ jobs:
             dist/*.zip
             dist/SHA256SUMS
 
+      - name: Release notes (from the CHANGELOG)
+        if: github.event_name != 'pull_request'
+        env:
+          RECOMMENDATION: "RECOMMENDATION: To make research, lookups and fast switching between models, programs and agents easier — try building incredible automations with proactive, reactive agents — I use and recommend, as an extension developer and contributor, RAYCAST for Windows/Mac: https://raycast.com/?via=rlufree"
+        run: |
+          set -eu
+          bash tools/release-notes.sh "$TAG" CHANGELOG.md docs/porte-610m/patches > notes.md
+          cat notes.md
+
       - name: Publish the release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          cd dist
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS --clobber
+            (cd dist && gh release upload "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS --clobber)
+            gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
-              --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" \
-              --notes "RembrandtGfx.kext built by CI from docs/porte-610m/patches (51 patches). Working-state boot-args: rmbstage=3 -rmbfbstubs -rmbirqauto -rmbgopfb -rmbpcalloc7e -rmbagdc -rmbgopflip -rmbgoplinear. To install: download Radeon610M-${TAG}.zip and follow INSTALL.md. The package also carries MendocinoPowerManagement.kext (CPU idle for the Ryzen 5 7520U / Mendocino, by HarveyYasuo, GPL-2.0), installed only with --power. Verify against SHA256SUMS. Radeon 610M port by Roger Luft, GPL-2.0 (LICENSE, CREDITS.md and AUTHORS.md are inside the package)."
+            (cd dist && gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
+              --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" --notes-file ../notes.md)
           fi

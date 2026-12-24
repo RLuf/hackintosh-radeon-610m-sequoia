@@ -7,10 +7,16 @@
 Uses only the Python 3 standard library. Always run it with `python3 -I`.
 
 Subcommands:
-  detect [--ioreg-service FILE] [--ioreg-acpi FILE] [--save-vfct FILE]
-      Finds the 1002:1506 GPU in the macOS registry, builds the device path
-      (PciRoot(...)/Pci(...)/...) and, if the ACPI VFCT table is published, saves a copy.
-      Without the --ioreg-* options it calls `ioreg` itself. Read-only; writes nothing besides --save-vfct.
+  detect [--ioreg-service FILE] [--ioreg-acpi FILE] [--save-vfct FILE] [--table gpus.json] [--build BUILD]
+      Lists the graphics cards in the macOS registry and classifies each one by gpus.json
+      (supported, native, unsupported). Exits with 3, before anything else, when none is supported.
+      For the 1002:1506 it builds the device path (PciRoot(...)/Pci(...)/...) and, if the ACPI VFCT
+      table is published, saves a copy. --build says whether that macOS build is on record for the card.
+      Without the --ioreg-* options it calls `ioreg` itself. Read-only; writes nothing besides --save-vfct,
+      --path-out and --info-out.
+  vfct-info FILE
+      Says what a file holds as a VFCT table (size, the maker's name written in it, the video BIOS of the
+      1002:1506). Fails when the file is not a VFCT table with that video BIOS.
   rom VFCT OUTPUT.rom [--vram-mb N]
       Takes the 610M video BIOS out of the VFCT, changes the PCIR device-id to 73ff (Navi 23),
       appends the two ATOM tables Apple's driver requires (PSP directory and vram_info)
@@ -22,6 +28,7 @@ Subcommands:
       Disables WhateverGreen and NootedRed if they are enabled. With --dry-run it only shows.
 """
 import argparse
+import json
 import os
 import plistlib
 import re
@@ -103,11 +110,57 @@ def read_id(node, key):
     return struct.unpack_from("<H", b)[0] if b and len(b) >= 2 else None
 
 
+def is_610m(n):
+    """True for the 1002:1506. After the driver is installed OpenCore presents device-id as 73ff:
+    the node is then recognized by the hardware ID that stays in name/compatible, or by ATY,bin_image."""
+    if n["class"] != "IOPCIDevice" or read_id(n, "vendor-id") != VENDOR:
+        return False
+    if read_id(n, "device-id") == DEVICE:
+        return True
+    hw = "pci%x,%x" % (VENDOR, DEVICE)
+    if any(hw in n["props"].get(k, "").lower() for k in ("compatible", "name", "IOName")):
+        return True
+    return read_id(n, "device-id") == FAKE_DEVICE and "ATY,bin_image" in n["props"]
+
+
+def display_devices(nodes):
+    """PCI devices of the display class (class-code <.. .. 03 ..>), plus the 610M however presented."""
+    out = []
+    for n in nodes:
+        if n["class"] != "IOPCIDevice":
+            continue
+        cc = hexdata(n["props"].get("class-code"))
+        if (cc and len(cc) >= 3 and cc[2] == 0x03) or is_610m(n):
+            out.append(n)
+    return out
+
+
+def classify(n, table):
+    """Returns (id, revision, state, name, text) for a display device. state: supported,
+    unverified-revision, native or unsupported."""
+    rev = hexdata(n["props"].get("revision-id"))
+    rev = "%02x" % rev[0] if rev else "??"
+    if is_610m(n):
+        vid, did = VENDOR, DEVICE
+    else:
+        vid, did = read_id(n, "vendor-id") or 0, read_id(n, "device-id") or 0
+    ident = "%04x:%04x" % (vid, did)
+    row = next((g for g in table.get("gpus", []) if g["id"].lower() == ident), None)
+    if row is None:
+        v = table.get("vendors", {}).get("%04x" % vid, {})
+        return ident, rev, v.get("state", "unsupported"), "graphics card", v.get("reason", "not a card this installer knows")
+    if row["state"] != "supported":
+        return ident, rev, row["state"], row["name"], row.get("reason", "")
+    if rev in row.get("revisions", {}):
+        return ident, rev, "supported", row["name"], row["revisions"][rev]
+    return ident, rev, "unverified-revision", row["name"], \
+        "revision %s has no measured boot on record (on record: %s)" % (rev, ", ".join(sorted(row.get("revisions", {}))))
+
+
 def gpu_path(nodes):
     """Finds the 1002:1506 and builds PciRoot(UID)/Pci(d,f)/... from the @d,f locations of the
     PCI devices above it, up to the root bridge (node with _HID/_CID PNP0A08/PNP0A03)."""
-    gpus = [n for n in nodes if n["class"] == "IOPCIDevice"
-            and read_id(n, "vendor-id") == VENDOR and read_id(n, "device-id") == DEVICE]
+    gpus = [n for n in nodes if is_610m(n)]
     if not gpus:
         return None, "no PCI device 1002:1506 (Radeon 610M) in the registry"
     if len(gpus) > 1:
@@ -147,7 +200,35 @@ def ioreg(*args):
 def cmd_detect(a):
     serv = open(a.ioreg_service).read() if a.ioreg_service else ioreg("-l", "-w0", "-p", "IOService")
     acpi = open(a.ioreg_acpi).read() if a.ioreg_acpi else ioreg("-l", "-w0", "-r", "-c", "AppleACPIPlatformExpert", "-d", "1")
-    path, reason = gpu_path(parse_ioreg(serv))
+    nodes = parse_ioreg(serv)
+    info = {}
+    if a.table:
+        with open(a.table) as f:
+            table = json.load(f)
+        found = [classify(n, table) for n in display_devices(nodes)]
+        print("Graphics cards found:" if found else "Graphics cards found: none in the registry")
+        for ident, rev, state, name, text in found:
+            print(" - %s rev %s  %s: %s (%s)" % (ident, rev, name, state.upper().replace("-", " "), text))
+        usable = [f for f in found if f[2] in ("supported", "unverified-revision")]
+        if a.info_out:
+            info = {"STATE": usable[0][2] if usable else "refused", "ID": usable[0][0] if usable else "",
+                    "REV": usable[0][1] if usable else ""}
+        if not usable:
+            if a.info_out:
+                open(a.info_out, "w").write("".join("%s=%s\n" % kv for kv in info.items()))
+            print("No card here has a driver in this installer. Nothing was written.")
+            return 3
+        if a.build:
+            row = next(g for g in table["gpus"] if g["id"] == usable[0][0])
+            known = row.get("macos", {})
+            info["MACOS"] = "verified" if a.build in known else "unverified"
+            if a.build in known:
+                print("macOS build %s: on record for this card (%s)" % (a.build, known[a.build]))
+            else:
+                print("macOS build %s: not on record for this card (on record: %s)" % (a.build, ", ".join(sorted(known))))
+        if a.info_out:
+            open(a.info_out, "w").write("".join("%s=%s\n" % kv for kv in info.items()))
+    path, reason = gpu_path(nodes)
     print("GPU 1002:1506:", path if path else "NOT DETERMINED (" + reason + ")")
     vfct = vfct_from_ioreg(acpi)
     if vfct:
@@ -156,7 +237,7 @@ def cmd_detect(a):
             open(a.save_vfct, "wb").write(vfct)
             print("VFCT saved to", a.save_vfct)
     else:
-        print("VFCT table: NOT published by macOS (use --vfct with a copy; see the guide)")
+        print("VFCT table: NOT published by macOS (the installer looks for a copy; --vfct FILE names one)")
     if a.path_out and path:
         open(a.path_out, "w").write(path + "\n")
     return 0 if path and vfct else 1
@@ -247,6 +328,16 @@ def augment(rom, vram_mb):
     return rom
 
 
+def cmd_vfct_info(a):
+    """Says what a VFCT file holds; fails when it is not a VFCT table with the video BIOS of the 1002:1506."""
+    vfct = open(a.vfct, "rb").read()
+    img = image_610m(vfct)
+    oem = vfct[10:16].decode("ascii", "replace").strip("\0 ")
+    table = vfct[16:24].decode("ascii", "replace").strip("\0 ")
+    print("VFCT table: %d bytes, written by the maker as %s / %s" % (len(vfct), oem or "?", table or "?"))
+    print("video BIOS of the %04x:%04x inside it: %d bytes" % (VENDOR, DEVICE, len(img)))
+
+
 def cmd_rom(a):
     rom = augment(swap_id(image_610m(open(a.vfct, "rb").read())), a.vram_mb)
     open(a.output, "wb").write(rom)
@@ -318,6 +409,11 @@ def main():
     d.add_argument("--ioreg-acpi")
     d.add_argument("--save-vfct")
     d.add_argument("--path-out")
+    d.add_argument("--table")
+    d.add_argument("--build")
+    d.add_argument("--info-out")
+    v = sub.add_parser("vfct-info")
+    v.add_argument("vfct")
     r = sub.add_parser("rom")
     r.add_argument("vfct")
     r.add_argument("output")
@@ -328,7 +424,7 @@ def main():
     k.add_argument("--gpu-path", required=True)
     k.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    return {"detect": cmd_detect, "rom": cmd_rom, "config": cmd_config}[a.cmd](a) or 0
+    return {"detect": cmd_detect, "vfct-info": cmd_vfct_info, "rom": cmd_rom, "config": cmd_config}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
