@@ -16,6 +16,14 @@ on:
       tag:
         description: 'Release tag (e.g. v0042)'
         required: true
+      ref:
+        description: 'Branch, tag or commit to build (default: the branch the run starts from)'
+        required: false
+        default: ''
+      runner:
+        description: 'Runner label: macos-15 (arm64) or macos-15-intel (x64)'
+        required: false
+        default: 'macos-15'
 
 permissions:
   contents: write
@@ -28,11 +36,13 @@ jobs:
   build:
     # Runs only in this repository, so forks do not spend macOS minutes.
     if: github.repository == 'RLuf/hackintosh-radeon-610m-sequoia'
-    runs-on: macos-15
+    runs-on: ${{ github.event.inputs.runner || 'macos-15' }}
     env:
       TAG: ${{ github.event.inputs.tag || (github.event_name == 'pull_request' && 'pr' || github.ref_name) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref }}
 
       - name: Build the kext
         run: bash docs/porte-610m/setup/build-mac.sh docs/porte-610m/patches
@@ -95,5 +105,5 @@ jobs:
             gh release edit "$TAG" --notes-file notes.md
           else
             (cd dist && gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
-              --target "$GITHUB_SHA" --title "RembrandtGfx $TAG" --notes-file ../notes.md)
+              --target "$(git rev-parse HEAD)" --title "RembrandtGfx $TAG" --notes-file ../notes.md)
           fi

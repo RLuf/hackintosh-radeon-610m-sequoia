@@ -23,6 +23,10 @@ Optional, off by default. Without `-rmbvblsync` in the boot-args the video drive
 - `docs/TROUBLESHOOTING.md` and the README table: the OpenCore menu that waits for a key with `Misc` > `Boot` > `Timeout` at `0`, and a game on OpenGL that freezes the screen while its Metal renderer runs (SuperTuxKart), both seen on the Lenovo 82X5.
 - `README.md`: release numbering from `v0052` and the two optional boot-args.
 
+### Release workflow: runner and commit chosen at dispatch (2026-12-24)
+
+- `.github/workflows/release.yml` takes two more inputs: `runner` (`macos-15`, arm64, or `macos-15-intel`, x64) and `ref`, the commit to build and tag. The release of a version can be built from its own commit on the runner type that has capacity.
+
 ## [v0053] - 2026-12-24
 
 ### Hardware video (VCN) behind the boot-arg `-rmbvcn` (2026-12-24)
