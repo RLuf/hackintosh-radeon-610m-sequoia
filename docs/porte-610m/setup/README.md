@@ -10,6 +10,7 @@ Scripts that need `sudo` on macOS take the password from the `FZPW` environment 
 | Script | Runs on | What it does | Usage |
 |---|---|---|---|
 | `build-mac.sh` | macOS, with Apple's command line tools | Clones upstream RembrandtGfx, MacKernelSDK (`3f75008`) and Lilu 1.7.2, checks out `87a01b5`, applies the patch series with `git am`, downloads from linux-firmware the AMD firmware files the Mendocino set asks for and builds the kext. Output: `~/fzdrv/out/RembrandtGfx.kext` and `RembrandtGfx.sha256`. The `Release` workflow calls it. | `bash build-mac.sh PATCHES_DIR` |
+| `test-vcn.sh` | macOS, with the driver already installed | Hardware video (VCN) test of patch `0053`: builds the kext with `build-mac.sh` (or takes `--kext`), reads the EFI mount point from `diskutil`, copies the whole `EFI` folder to `~/EFI-before-vcn-<time>` and to the `CATREC` volume and compares both, then swaps `RembrandtGfx.kext` and adds `-rmbvcn` to the boot-args, the only key of `config.plist` that changes. Shows the plan and asks `YES` before writing; `--dry-run` only shows; `--undo` puts the copy back. | `bash test-vcn.sh` |
 | `build-marcos.sh` ("build milestones") | Linux (Deepin 25 of the development machine), with the prepared `/mnt/dados/fzwork` tree | Builds and links the kexts of milestones M1, M2 and M3 from patches `0001` to `0003` and generates the video BIOS from a `VFCT.bin`. | `bash build-marcos.sh` |
 
 ## Lab scripts (development machine)

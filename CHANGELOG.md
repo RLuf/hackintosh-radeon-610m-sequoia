@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0053] - 2026-12-24
+
+### Hardware video (VCN) behind the boot-arg `-rmbvcn` (2026-12-24)
+
+Optional, off by default. Without `-rmbvcn` in the boot-args the video driver behaves as in `v0052` (kext log label still `0043`). To turn it on, add `-rmbvcn` to `boot-args` in `EFI/OC/config.plist`; to go back, including after a boot that stops on a still screen, take `-rmbvcn` out of `config.plist` (from another system or the OpenCore picker tools) and restart.
+
+- Patch `0053`, new file `src/RembrandtGfx/vcn.cpp`. Measured on the Lenovo 82X5 with macOS 15.8.5 (24H350): VideoToolbox lists no hardware codec (`-12908` on H.264 and HEVC encode, `-12906` on H.264 decode), the boot log carries `Firmware ativvaxy_vcn3_1.dat not found in directory`, and IP discovery reports VCN 3.1.1 and MMHUB 2.4.0.
+- With `-rmbvcn` the kext answers that firmware request with the Yellow Carp VCN image (`yellow_carp_vcn.bin`, the file Linux loads for VCN 3.1.1), moves the 214 registers of the accelerator's MMHUB table from the MMHUB 2.0 layout to the MMHUB 2.3 layout at base `0x1A000`, sends `PowerUpVcn` and `PowerUpJpeg` to the SMU in `smu_hw_init`, and leaves the `IOGVA*` properties in place. Its log lines start with `vcn:`.
+- `scripts/fw-extract.py` (inside the patch) adds the `vcn` slot, so `docs/porte-610m/setup/build-mac.sh` downloads `yellow_carp_vcn.bin` with the rest of the firmware set. The kext grows by the size of that image, 574800 bytes.
+- New `docs/porte-610m/setup/test-vcn.sh`: one command that builds the kext, copies the `EFI` folder twice (home folder and `CATREC`), compares the copies, swaps `RembrandtGfx.kext` and adds `-rmbvcn` to the boot-args, leaving every other key of `config.plist` as it is; `--undo` restores the copy.
+- The comparison of the EFI copy in `test-vcn.sh`, `instala-usbmap-xhc0-ocx.sh` and `docs/MANUAL-INSTALL.md` leaves out the `._*` files: macOS keeps file attributes in them on the FAT EFI partition, and on an APFS copy they are attributes, so `diff -r` reported a difference between equal copies.
+
 ## [v0052] - 2026-12-24
 
 The release number is now the number of the last patch in the series. `v0052` follows `v0045`; patches `0046` to `0051` were already in `v0045`.

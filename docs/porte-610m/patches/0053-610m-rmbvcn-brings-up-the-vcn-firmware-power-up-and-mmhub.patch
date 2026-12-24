@@ -1,0 +1,416 @@
+From bd415033193e48156c5385be2e874ca3dda69863 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 02:20:22 +0000
+Subject: [PATCH] 610m: -rmbvcn brings up the VCN: firmware, power-up and MMHUB
+ 2.3 table
+
+VideoToolbox on the 610M reports no hardware codec (VTCompressionSession
+-12908, VTDecompressionSession -12906): since patch 0030 the kext removes
+the IOGVA* properties, because with them visible the first video session
+hung the GPU (2026-11-26, macOS 15.8.1: _engine_vcn_fw_loaded timeout,
+then SDMA0 busy in POLL_REGMEM and the watchdog).
+
+Read in the boot log of 2026-12-23 (82X5, macOS 15.8.5 24H350) and in the
+15.8.5 kernel collection:
+
+- IP discovery: UVD/VCN 3.1.1 at 0x7800/0x7E00/0x02403000, MMHUB 2.4.0 at
+  0x13200/0x1A000/0x02408800.
+- "AMD Error: Firmware ativvaxy_vcn3_1.dat not found in directory, for
+  deviceId 0x000073ff". HWLibs maps VCN (3, 1) to that name
+  (_vcn_hwip_to_fw_name_mapping) and carries only the VCN 2.0 and 3.0
+  images.
+- AMDNavi23Hardware::newMMHub always builds AMDMMHub_2_1_1. Its
+  fillVMRegisters uses MMHUB base segment 0 and the MMHUB 2.0 offsets;
+  on this chip the VM registers are in segment 1 with the MMHUB 2.3
+  offsets. HWLibs' own GVM init already runs
+  _mmhub_2_3_0_initialize_registers (GC presented as 10.3.3).
+- The SMU software IP is replaced by the kext's stubs: no message powers
+  the VCN and JPEG blocks, which the PMFW keeps gated by default.
+
+With the boot-arg -rmbvcn (new file vcn.cpp):
+
+- AmdTtlServices::getFirmware answers ativvaxy_vcn3_1.dat with the Yellow
+  Carp VCN image, the one Linux loads for UVD 3.1.1 (yellow_carp_vcn.bin,
+  ucode 0x4121022, payload 0x8c550 bytes from ucode_array_offset_bytes).
+  scripts/fw-extract.py gains the vcn slot, so build-mac.sh downloads the
+  file with the rest of the set; fw.s embeds it.
+- AMDMMHub_2_1_1::fillVMRegisters: the 214 register indices of the table
+  are moved to base 0x1A000 with the MMHUB 2.3 offsets. The mapping was
+  checked register by register against Linux mmhub_2_0_0_offset.h and
+  mmhub_2_3_0_offset.h: 214 checked, 0 mismatches.
+- smu_hw_init sends GetEnabledSmuFeatures, PowerUpVcn (0x07) and
+  PowerUpJpeg (0x22), argument 0, and logs the three answers.
+- The IOGVA* properties stay in place, as -rmbvcn already did.
+
+Without -rmbvcn the kext behaves as before; the kext log label stays 0043.
+The lines of this patch start with "vcn:" in the log.
+---
+ scripts/fw-extract.py           |  15 ++-
+ src/RembrandtGfx/Makefile       |   2 +-
+ src/RembrandtGfx/display.cpp    |   5 +-
+ src/RembrandtGfx/fw.hpp         |   1 +
+ src/RembrandtGfx/fw.s           |   5 +
+ src/RembrandtGfx/kern_start.cpp |   5 +-
+ src/RembrandtGfx/rmb.hpp        |   6 ++
+ src/RembrandtGfx/smu.cpp        |  16 +++-
+ src/RembrandtGfx/vcn.cpp        | 162 ++++++++++++++++++++++++++++++++
+ 9 files changed, 209 insertions(+), 8 deletions(-)
+ create mode 100644 src/RembrandtGfx/vcn.cpp
+
+diff --git a/scripts/fw-extract.py b/scripts/fw-extract.py
+index 019bd7d..2a99a79 100644
+--- a/scripts/fw-extract.py
++++ b/scripts/fw-extract.py
+@@ -17,9 +17,12 @@ logs it and refuses a set that does not match the chip), and prints a table. A m
+ import argparse, os, struct, sys
+ 
+ SETS = {
+-    'yellow_carp': dict({n: f'yellow_carp_{n}.bin' for n in ('me', 'pfp', 'ce', 'mec', 'mec2', 'rlc', 'sdma', 'toc', 'dmcub')}),
++    'yellow_carp': dict({n: f'yellow_carp_{n}.bin' for n in ('me', 'pfp', 'ce', 'mec', 'mec2', 'rlc', 'sdma', 'toc', 'dmcub', 'vcn')}),
++    # vcn: both chips report UVD/VCN 3.1.1 in IP discovery, for which Linux loads yellow_carp_vcn.bin
++    # (amdgpu_ucode.c, amdgpu_ucode_legacy_naming); linux-firmware's vcn_3_1_2.bin has the same bytes.
+     'mendocino': dict({n: f'gc_10_3_7_{n}.bin' for n in ('me', 'pfp', 'ce', 'mec', 'mec2', 'rlc')},
+-                      sdma='sdma_5_2_7.bin', toc='psp_13_0_8_toc.bin', dmcub='dcn_3_1_6_dmcub.bin'),
++                      sdma='sdma_5_2_7.bin', toc='psp_13_0_8_toc.bin', dmcub='dcn_3_1_6_dmcub.bin',
++                      vcn='yellow_carp_vcn.bin'),
+ }
+ 
+ def common(b):
+@@ -111,7 +114,13 @@ def main():
+     pieces['dmcub'] = b[h['ucode_array_offset_bytes']:h['ucode_array_offset_bytes'] + inst_const]
+     print(f"dmcub v{h['ucode_version']:#x} inst_const {inst_const:#x} bss {bss:#x}")
+ 
+-    need = ('me pfp ce mec mec_jt rlc srlist_cntl srlist_gpm srlist_srm rlc_iram rlc_dram sdma toc dmcub').split()
++    # VCN: the payload Linux hands to the PSP for AMDGPU_UCODE_ID_VCN and copies into the VCN's memory
++    # (amdgpu_vcn.c: fw->data + ucode_array_offset_bytes, ucode_size_bytes).
++    b, h = load('vcn')
++    note('vcn', h)
++    pieces['vcn'] = b[h['ucode_array_offset_bytes']:h['ucode_array_offset_bytes'] + h['ucode_size_bytes']]
++
++    need = ('me pfp ce mec mec_jt rlc srlist_cntl srlist_gpm srlist_srm rlc_iram rlc_dram sdma toc dmcub vcn').split()
+     empty = [n for n in need if not pieces.get(n)]
+     if empty:
+         sys.exit(f'fw-extract: set {a.set}: empty or absent pieces: ' + ' '.join(empty))
+diff --git a/src/RembrandtGfx/Makefile b/src/RembrandtGfx/Makefile
+index 1552973..f1c04e1 100644
+--- a/src/RembrandtGfx/Makefile
++++ b/src/RembrandtGfx/Makefile
+@@ -11,7 +11,7 @@ KFLAGS := -target x86_64-apple-macos10.15 -mkernel -nostdinc -fno-builtin -fno-c
+ CXXFLAGS := $(KFLAGS) -std=c++17 -fapple-kext -nostdlib -fno-rtti -fno-exceptions \
+             -fno-use-cxa-atexit -mllvm -disable-atexit-based-global-dtor-lowering \
+             -DPRODUCT_NAME=$(NAME) -DMODULE_VERSION=$(VER) -Wno-deprecated-declarations
+-OBJS   := kern_start.o mmio.o smu.o golden.o dmub.o display.o firmware.o probe.o vmwatch.o umdpatch.o disklog.o vramcrc.o ipdisc.o fw.o plugin_start.o info.o
++OBJS   := kern_start.o mmio.o smu.o golden.o dmub.o display.o firmware.o probe.o vmwatch.o umdpatch.o disklog.o vramcrc.o ipdisc.o vcn.o fw.o plugin_start.o info.o
+ KEXT   := $(NAME).kext/Contents
+ 
+ all: $(KEXT)/MacOS/$(NAME)
+diff --git a/src/RembrandtGfx/display.cpp b/src/RembrandtGfx/display.cpp
+index 9bd3713..0d5badb 100644
+--- a/src/RembrandtGfx/display.cpp
++++ b/src/RembrandtGfx/display.cpp
+@@ -2637,7 +2637,8 @@ void earlyOpen(void *, wait_result_t) {
+ // PowerPlay's power-up request) and Navi's MMHUB 2.0 VM regs (MMVM_CONTEXT2_*, INVALIDATE_ENG6) are
+ // other regs on MMHUB 2.3, so the VMPT job's invalidate-ack poll never ends -> SDMA0_PAGE hang ->
+ // resetHardware -> host death (App Store videos auto-1024-1711/1332, AirPlay 1238). Hide the codec
+-// properties VideoToolbox looks for so it decodes/encodes in software (`-rmbvcn` = keep them).
++// properties VideoToolbox looks for so it decodes/encodes in software. `-rmbvcn` keeps them and turns
++// on vcn.cpp: VCN firmware, VCN/JPEG power-up and the MMHUB 2.3 register table.
+ bool isVideoKey(const char *k) {
+ 	return !strncmp(k, "IOGVA", 5) || !strcmp(k, "IOVARendererID") || !strcmp(k, "IOVARendererSubID") ||
+ 	       !strcmp(k, "IODVDBundleName");
+@@ -4149,6 +4150,8 @@ void displayRouteGopFb(KernelPatcher &patcher, size_t index, mach_vm_address_t a
+ 		if (kernel_thread_start(noVideoEngine, nullptr, &vt) == KERN_SUCCESS)
+ 			thread_deallocate(vt);
+ 		LOG("gopfb: hardware video hidden from VideoToolbox (noVideoEngine started)");
++	} else {
++		LOG("gopfb: -rmbvcn: hardware video properties left in place (VCN firmware, power-up and MMHUB 2.3 table: vcn.cpp)");
+ 	}
+ 	LOG("gopfb: %zu of %zu framebuffer virtuals routed; enableController will %s", routed, arrsize(reqs),
+ 	    gRouted ? "return success once the inherited mode is read" : "keep refusing (not every route is in place)");
+diff --git a/src/RembrandtGfx/fw.hpp b/src/RembrandtGfx/fw.hpp
+index 137593e..efb9a60 100644
+--- a/src/RembrandtGfx/fw.hpp
++++ b/src/RembrandtGfx/fw.hpp
+@@ -18,6 +18,7 @@ FW_DECL(rlc_dram)
+ FW_DECL(sdma)
+ FW_DECL(toc)
+ FW_DECL(dmcub)
++FW_DECL(vcn)  // -rmbvcn (vcn.cpp): served to HWLibs as ativvaxy_vcn3_1.dat
+ #define FW_SIZE(n) static_cast<uint32_t>(fw_apu_##n##_end - fw_apu_##n)
+ // "set=<name> <slot>=<file>:<ucode version>[/<feature version>]:<file size> ...", NUL-terminated.
+ extern "C" const char fw_apu_manifest[];
+diff --git a/src/RembrandtGfx/fw.s b/src/RembrandtGfx/fw.s
+index 19fdf1e..959c5cf 100644
+--- a/src/RembrandtGfx/fw.s
++++ b/src/RembrandtGfx/fw.s
+@@ -72,6 +72,11 @@ _fw_apu_toc_end:
+ _fw_apu_dmcub:
+ 	.incbin "fw/dmcub.bin"
+ _fw_apu_dmcub_end:
++	.globl _fw_apu_vcn, _fw_apu_vcn_end
++	.p2align 8
++_fw_apu_vcn:
++	.incbin "fw/vcn.bin"
++_fw_apu_vcn_end:
+ 	.globl _fw_apu_manifest
+ _fw_apu_manifest:
+ 	.incbin "fw/manifest.txt"
+diff --git a/src/RembrandtGfx/kern_start.cpp b/src/RembrandtGfx/kern_start.cpp
+index b2f63cd..84a1d22 100644
+--- a/src/RembrandtGfx/kern_start.cpp
++++ b/src/RembrandtGfx/kern_start.cpp
+@@ -1581,7 +1581,7 @@ static void processHWLibs(KernelPatcher &patcher, size_t index, mach_vm_address_
+ 	if (s2)
+ 		LOG("stage 2: ttl_hw_init and psp_hw_init blocked, firmware and golden hooks not installed");
+ 	else
+-		firmwareRoute(patcher, index, address, size);
++		firmwareRoute(patcher, index, address, size), vcnRouteHWLibs(patcher, index, address, size);
+ 	if (s3) {
+ 		// Measurement only (patch 0016); prologues checked position-independent in the 15.8.1 KC.
+ 		KernelPatcher::RouteRequest diag[] {
+@@ -1716,7 +1716,8 @@ static void scanKmods() {
+ 			else if (i == 1)
+ 				processFramebuffer(*gPatcher, kexts[i].loadIndex, kmod->address, size);
+ 			else
+-				probeRouteAccel(*gPatcher, kexts[i].loadIndex, kmod->address, size);
++				probeRouteAccel(*gPatcher, kexts[i].loadIndex, kmod->address, size),
++				vcnRouteAccel(*gPatcher, kexts[i].loadIndex, kmod->address, size);
+ 		}
+ 		auto &bl = kexts[BacklightIdx];
+ 		if (full && !hooked[BacklightIdx] && !strncmp(kmod->name, bl.id, KMOD_MAX_NAME) && kinfoReady(BacklightIdx)) {
+diff --git a/src/RembrandtGfx/rmb.hpp b/src/RembrandtGfx/rmb.hpp
+index 03a449c..269a50f 100644
+--- a/src/RembrandtGfx/rmb.hpp
++++ b/src/RembrandtGfx/rmb.hpp
+@@ -182,6 +182,12 @@ void smuRoute(KernelPatcher &patcher, size_t index, mach_vm_address_t address, s
+ // GC firmware substitution (Navi 23 microcode descriptors -> embedded Rembrandt images).
+ void firmwareRoute(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
+ 
++// Hardware video (vcn.cpp), boot-arg -rmbvcn: VCN firmware for HWLibs, MMHUB 2.3 register table for the
++// accelerator; smu.cpp powers the VCN and JPEG blocks up when rmbVcn() is set.
++bool rmbVcn();
++void vcnRouteHWLibs(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
++void vcnRouteAccel(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
++
+ // VRAM probes (framebuffer memory size, accelerator AMDHWMemory).
+ void probeRouteFramebuffer(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
+ void probeRouteAccel(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
+diff --git a/src/RembrandtGfx/smu.cpp b/src/RembrandtGfx/smu.cpp
+index 3e087df..a2433a6 100644
+--- a/src/RembrandtGfx/smu.cpp
++++ b/src/RembrandtGfx/smu.cpp
+@@ -34,6 +34,11 @@ enum : uint32_t {
+ 	PPSMC_MSG_GetEnabledSmuFeatures = 0x12,
+ 	PPSMC_MSG_SetSoftMaxGfxClk = 0x1B,
+ 	PPSMC_MSG_SetHardMinGfxClk = 0x1C,
++	// -rmbvcn (vcn.cpp): smu_v13_0_1_ppsmc.h:51,78, "VCN is power gated by default". Linux sends them
++	// with argument 0 before it starts the block (yellow_carp_ppt.c, yellow_carp_dpm_set_vcn_enable /
++	// _set_jpeg_enable); "vcn dpm on is a prerequisite" = FEATURE_VCN_DPM_BIT 11 (smu_v13_0_1_pmfw.h:46).
++	PPSMC_MSG_PowerUpVcn = 0x07,
++	PPSMC_MSG_PowerUpJpeg = 0x22,
+ };
+ bool gSmuClk, gSmuClkWatch, gGfxRange;
+ volatile bool gSmuWatchStop;  // patch 0036: set by the power handler before shutdown/restart/sleep
+@@ -59,6 +64,8 @@ uint32_t sendMsg(uint32_t msg, uint32_t &arg, int ms = 1000) {
+ 	bool allowed = msg == PPSMC_MSG_GetSmuVersion || (armed && msg == PPSMC_MSG_DisallowGfxOff) ||
+ 	               (armed && gSmuClk && (msg == PPSMC_MSG_GetGfxclkFrequency || msg == PPSMC_MSG_GetFclkFrequency)) ||
+ 	               (armed && gGfxRange && (msg == PPSMC_MSG_GetEnabledSmuFeatures || msg == PPSMC_MSG_SetSoftMaxGfxClk)) ||
++	               (armed && rmbVcn() &&
++	                (msg == PPSMC_MSG_GetEnabledSmuFeatures || msg == PPSMC_MSG_PowerUpVcn || msg == PPSMC_MSG_PowerUpJpeg)) ||
+ 	               (armed && msg == PPSMC_MSG_GfxDeviceDriverReset && checkKernelArgument("-rmbmode2"));
+ 	if ((stage == 2 || stage == 3) && !allowed) {
+ 		LOG("smu: stage %u, msg %#x not sent", stage, msg);
+@@ -184,6 +191,13 @@ uint64_t smuHwInit(uint64_t handle, uint64_t in, uint64_t out, uint64_t, uint64_
+ 	// Keep GFX powered while the PSP/RLC/GC bring-up below us pokes its registers.
+ 	uint32_t arg = 0;
+ 	LOG("smu_hw_init: DisallowGfxOff resp %u", sendMsg(PPSMC_MSG_DisallowGfxOff, arg));
++	if (rmbVcn()) {  // hardware video: the VCN and JPEG blocks stay powered for the whole session
++		uint32_t feat = 0, vcn = 0, jpeg = 0;
++		uint32_t rf = sendMsg(PPSMC_MSG_GetEnabledSmuFeatures, feat);
++		uint32_t rv = sendMsg(PPSMC_MSG_PowerUpVcn, vcn), rj = sendMsg(PPSMC_MSG_PowerUpJpeg, jpeg);
++		LOG("vcn: smu_hw_init: GetEnabledSmuFeatures resp %u mask %08x (VCN_DPM bit 11 %s); PowerUpVcn resp %u, PowerUpJpeg resp %u",
++		    rf, feat, rf == 1 && (feat & (1u << 11)) ? "on" : "off", rv, rj);
++	}
+ 	if (gSmuClk)
+ 		smuClockLog("smu_hw_init");
+ 	static bool smu0036Started;
+@@ -248,7 +262,7 @@ void smuClockInit() {
+ 	gSmuClkWatch = checkKernelArgument("-rmbsmuclkwatch");  // patch 0036
+ 	gGfxRange = checkKernelArgument("-rmbgfxrange");        // patch 0036
+ 	gSmuClk = checkKernelArgument("-rmbsmuclk") || gSmuClkWatch;
+-	if ((gSmuClk || gGfxRange) && !gSmuLock) {
++	if ((gSmuClk || gGfxRange || rmbVcn()) && !gSmuLock) {
+ 		gSmuLock = IOLockAlloc();
+ 		if (!gSmuLock)
+ 			LOG("smu: IOLockAlloc failed, mailbox runs without a lock");
+diff --git a/src/RembrandtGfx/vcn.cpp b/src/RembrandtGfx/vcn.cpp
+new file mode 100644
+index 0000000..95ac61b
+--- /dev/null
++++ b/src/RembrandtGfx/vcn.cpp
+@@ -0,0 +1,162 @@
++// SPDX-License-Identifier: GPL-2.0-only
++// Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
++// Part of the Radeon 610M (Mendocino, 1002:1506) macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
++//
++//  vcn.cpp: hardware video (VCN) on the 610M. Everything here runs only with the boot-arg -rmbvcn;
++//  without it the kext hides the hardware codecs from VideoToolbox (display.cpp, noVideoEngine).
++//
++//  MEASURED on the 82X5, macOS 15.8.5 (24H350), kext label 0043, boot of 2026-12-23:
++//   - IP discovery: UVD/VCN hw_id 12 v3.1.1, bases 0x7800 0x7E00 0x02403000 (the Navi bases);
++//     MMHUB hw_id 34 v2.4.0, bases 0x13200 0x1A000 0x02408800.
++//   - "AMD Error: Firmware ativvaxy_vcn3_1.dat not found in directory, for deviceId 0x000073ff":
++//     HWLibs maps VCN (3, 1) to that name (_vcn_hwip_to_fw_name_mapping, read by
++//     _engine_3_0_set_fw_entry_info) and embeds only the VCN 2.0 and 3.0 images.
++//   - HWLibs' GVM runs _vm_10_3_3_hw_init -> _vm_10_3_1_hw_init -> _mmhub_2_3_0_initialize_registers
++//     here (GC is presented as 10.3.3), so its own MMHUB programming already uses the 2.3 layout.
++//   - AMDNavi23Hardware::newMMHub always builds AMDMMHub_2_1_1, whose fillVMRegisters asks for MMHUB
++//     base segment 0 (0x13200 on this chip) and adds MMHUB 2.0 offsets (0x680 L2_CNTL, 0x6c0
++//     CONTEXT0_CNTL, 0x6e3 INVALIDATE_ENG0_REQ, 0x6f5 ..._ACK, 0x72b CONTEXT0_PAGE_TABLE_BASE ...).
++//     On MMHUB 2.3 those registers live in segment 1 (0x1A000) at 0x700 / 0x740 / 0xa01 / 0xa02 /
++//     0x940 (Linux mmhub_2_3_0_offset.h, yellow_carp_offset.h). The accelerator's VMPT jobs for the
++//     MM hub therefore write and poll other registers: the invalidate ACK never comes and SDMA0 stays
++//     in POLL_REGMEM (.gpuRestart of 2026-11-26: "SDMA0: BUSY ... LastCmd: 0x00000008").
++//  FACT (Linux, drivers/gpu/drm/amd): UVD 3.1.1 loads amdgpu/yellow_carp_vcn.bin
++//  (amdgpu_ucode.c, amdgpu_ucode_legacy_naming) and runs vcn_v3_0; MMHUB 2.4.0 runs mmhub_v2_3;
++//  on SMU 13.0.1/13.0.8 the VCN and JPEG blocks are power gated until PPSMC_MSG_PowerUpVcn (0x07) /
++//  PPSMC_MSG_PowerUpJpeg (0x22), argument 0 (yellow_carp_ppt.c, smu_v13_0_1_ppsmc.h).
++//
++//  What -rmbvcn does:
++//   1. AmdTtlServices::getFirmware answers "ativvaxy_vcn3_1.dat" with the embedded Yellow Carp VCN
++//      image (the payload Linux hands to the PSP: the file from ucode_array_offset_bytes on).
++//   2. AMDMMHub_2_1_1::fillVMRegisters: every register of the table is moved to its MMHUB 2.3 place.
++//   3. smu.cpp sends PowerUpVcn and PowerUpJpeg in smu_hw_init.
++//   4. display.cpp leaves the IOGVA* properties in place (it already did with -rmbvcn).
++//
++
++#include "rmb.hpp"
++#include "fw.hpp"
++#include <IOKit/IOLib.h>
++
++namespace {
++
++// Name HWLibs asks for with VCN hwip (3, 1): _vcn_hwip_to_fw_name_mapping {3, 1, "ativvaxy_vcn3_1.dat"}.
++const char VcnFwName[] = "ativvaxy_vcn3_1.dat";
++
++// _TtlFwInfo as AmdTtlServices::getFirmware (15.8.5, HWLibs +0xb3110) uses it: destination buffer,
++// its capacity, and the size written (the uncompressed path: memcpy(info->buf, fw->data, fw->size),
++// info->size = fw->size, return 1). The VCN engine passes a 1 MB buffer (_engine_3_0_get_max_fw_size).
++struct TtlFwInfo {
++	void *buf;
++	uint32_t cap;
++	uint32_t size;
++};
++
++mach_vm_address_t orgGetFirmware;
++uint64_t wrapGetFirmware(void *self, const char *name, TtlFwInfo *info) {
++	if (name && info && !strcmp(name, VcnFwName)) {
++		uint32_t n = FW_SIZE(vcn);
++		if (!info->buf || info->cap < n) {
++			LOG("vcn: getFirmware(%s): buffer %s, capacity %#x, image %#x bytes: not served", name,
++			    info->buf ? "present" : "missing", info->cap, n);
++			return 0;
++		}
++		lilu_os_memcpy(info->buf, fw_apu_vcn, n);
++		info->size = n;
++		LOG("vcn: getFirmware(%s): served the embedded image, %#x bytes (capacity %#x)", name, n, info->cap);
++		return 1;
++	}
++	return reinterpret_cast<uint64_t (*)(void *, const char *, TtlFwInfo *)>(orgGetFirmware)(self, name, info);
++}
++
++// MMHUB 2.0 register offset (Linux mmhub_2_0_0_offset.h, base index 0) -> the same register on
++// MMHUB 2.3 (mmhub_2_3_0_offset.h, base index 1). Only the registers AMDMMHub_2_1_1::fillVMRegisters
++// puts in its table; anything else returns false.
++bool mmhub20to23(uint32_t o, uint32_t &n) {
++	if (o == 0x873)  // MMMC_VM_MX_L1_TLB_CNTL
++		n = 0x8f3;
++	else if ((o >= 0x680 && o <= 0x682) || (o >= 0x688 && o <= 0x68e) || o == 0x698)
++		n = o + 0x80;  // MMVM_L2_CNTL/2/3, L2_PROTECTION_FAULT_CNTL..ADDR_HI32, L2_CNTL4
++	else if (o >= 0x6c0 && o <= 0x6cf)  // MMVM_CONTEXTn_CNTL
++		n = 0x740 + (o - 0x6c0);
++	else if (o >= 0x6d1 && o <= 0x6e2)  // MMVM_INVALIDATE_ENGn_SEM
++		n = 0xa00 + 8 * (o - 0x6d1);
++	else if (o >= 0x6e3 && o <= 0x6f4)  // MMVM_INVALIDATE_ENGn_REQ
++		n = 0xa01 + 8 * (o - 0x6e3);
++	else if (o >= 0x6f5 && o <= 0x706)  // MMVM_INVALIDATE_ENGn_ACK
++		n = 0xa02 + 8 * (o - 0x6f5);
++	else if (o >= 0x707 && o <= 0x72a)  // MMVM_INVALIDATE_ENGn_ADDR_RANGE_LO32/HI32
++		n = 0xa03 + 8 * ((o - 0x707) / 2) + ((o - 0x707) & 1);
++	else if (o >= 0x72b && o <= 0x74a)  // MMVM_CONTEXTn_PAGE_TABLE_BASE_ADDR_LO32/HI32
++		n = 0x940 + 8 * ((o - 0x72b) / 2) + ((o - 0x72b) & 1);
++	else if (o >= 0x74b && o <= 0x76a)  // MMVM_CONTEXTn_PAGE_TABLE_START_ADDR_LO32/HI32
++		n = 0x942 + 8 * ((o - 0x74b) / 2) + ((o - 0x74b) & 1);
++	else if (o >= 0x76b && o <= 0x78a)  // MMVM_CONTEXTn_PAGE_TABLE_END_ADDR_LO32/HI32
++		n = 0x944 + 8 * ((o - 0x76b) / 2) + ((o - 0x76b) & 1);
++	else
++		return false;
++	return true;
++}
++
++// AMD_GFX10_VM_REGS_PER_HUB as AMDMMHub_2_1_1::fillVMRegisters (15.8.5, AMDRadeonX6000 +0x9ecce) fills
++// it: 12 hub registers, 16 contexts of 7 and 18 invalidation engines of 5, all dword register
++// indices; 0x358 bytes (AMDGFX10VMM::fillVMRegisters keeps the GC table at +0xba0 and the MM one at
++// +0xef8 of a 0x6b0-byte block).
++constexpr size_t MmHubTableWords = 0x358 / 4;
++constexpr uint32_t MmHub23Base = 0x1A000;  // MMHUB_BASE__INST0_SEG1 (yellow_carp_offset.h; this chip's discovery)
++
++mach_vm_address_t orgMmHubFill;
++uint64_t wrapMmHubFill(void *self, uint32_t *regs) {
++	auto r = reinterpret_cast<uint64_t (*)(void *, uint32_t *)>(orgMmHubFill)(self, regs);
++	if (!(r & 0xFF) || !regs)
++		return r;
++	// regs[0] = base + 0x873 and regs[1] = base + 0x680: both must give the same base.
++	uint32_t base = regs[0] - 0x873;
++	if (regs[1] - 0x680 != base) {
++		LOG("vcn: MMHUB table: first entries %x %x are not base+0x873 / base+0x680, table left as Apple filled it",
++		    regs[0], regs[1]);
++		return r;
++	}
++	uint32_t moved = 0, kept = 0, firstKept = 0;
++	for (size_t i = 0; i < MmHubTableWords; i++) {
++		uint32_t n;
++		if (mmhub20to23(regs[i] - base, n)) {
++			regs[i] = MmHub23Base + n;
++			moved++;
++		} else if (!kept++) {
++			firstKept = regs[i];
++		}
++	}
++	LOG("vcn: MMHUB table: Apple's base %x with MMHUB 2.0 offsets -> base %x with MMHUB 2.3 offsets, %u registers moved, "
++	    "%u kept (first %x); L2_CNTL %x CONTEXT0_CNTL %x ENG0 REQ %x ACK %x CONTEXT0 PT base %x",
++	    base, MmHub23Base, moved, kept, firstKept, regs[1], regs[12], regs[0x1f0 / 4], regs[0x1f4 / 4], regs[13]);
++	return r;
++}
++
++}  // namespace
++
++bool rmbVcn() {
++	static int on = -1;
++	if (on < 0)
++		on = checkKernelArgument("-rmbvcn");
++	return on;
++}
++
++void vcnRouteHWLibs(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
++	if (!rmbVcn())
++		return;
++	KernelPatcher::RouteRequest req {"__ZN14AmdTtlServices11getFirmwareEPKcP10_TtlFwInfo", wrapGetFirmware, orgGetFirmware};
++	bool ok = patcher.routeMultiple(index, &req, 1, address, size);
++	patcher.clearError();
++	LOG("vcn: -rmbvcn: AmdTtlServices::getFirmware %s; embedded VCN image %#x bytes for %s", ok ? "routed" : "NOT routed",
++	    FW_SIZE(vcn), VcnFwName);
++}
++
++void vcnRouteAccel(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
++	if (!rmbVcn())
++		return;
++	KernelPatcher::RouteRequest req {"__ZN29AMDRadeonX6000_AMDMMHub_2_1_115fillVMRegistersEP25AMD_GFX10_VM_REGS_PER_HUB",
++	                                 wrapMmHubFill, orgMmHubFill};
++	bool ok = patcher.routeMultiple(index, &req, 1, address, size);
++	patcher.clearError();
++	LOG("vcn: -rmbvcn: AMDMMHub_2_1_1::fillVMRegisters %s", ok ? "routed" : "NOT routed");
++}
+-- 
+2.43.0
+

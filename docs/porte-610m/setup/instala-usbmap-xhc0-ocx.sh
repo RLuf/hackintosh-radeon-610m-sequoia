@@ -85,7 +85,7 @@ PY
 echo "== 2. Copy of EFI/OCX"
 BK="$FZ/ocx-inteira-antes-usbmap-$TS"
 cp -R "$E/OCX" "$BK" || falha "copy of EFI/OCX"
-diff -rq "$E/OCX" "$BK" >/dev/null || falha "the copy in $BK differs from EFI/OCX. Nothing was changed."
+diff -rq -x '._*' "$E/OCX" "$BK" >/dev/null || falha "the copy in $BK differs from EFI/OCX. Nothing was changed."
 echo "  ok: $BK"
 
 restaura() {

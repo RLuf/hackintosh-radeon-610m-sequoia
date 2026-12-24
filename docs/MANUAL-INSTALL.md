@@ -102,7 +102,7 @@ ditto ~/Radeon610M-backup /Volumes/USBSTICK/Radeon610M-backup
 Check the copy:
 
 ```bash
-diff -r ~/Radeon610M-backup /Volumes/USBSTICK/Radeon610M-backup
+diff -r -x '._*' ~/Radeon610M-backup /Volumes/USBSTICK/Radeon610M-backup
 ```
 
 No output, or only lines with names that start with `._`, means the copy is equal. Any other line: repeat the `ditto`.
