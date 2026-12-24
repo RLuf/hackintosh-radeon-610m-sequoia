@@ -11,7 +11,7 @@ Screen captures and short videos of the driver running on the Lenovo IdeaPad 1 8
 | `radeon610m-short-poster.jpg`, `radeon610m-frameclock-poster.jpg` | Still frame of each video, used as its link image. |
 | `supertuxkart-metal-race.jpg`, `supertuxkart-metal-start.jpg` | SuperTuxKart 1.5 through Metal (MoltenVK, `--render-driver=vulkan`), 87.8 frames per second at 1024 x 576, with the overlay that reads `IOAccelerator` `PerformanceStatistics` live. |
 | `supertuxkart-metal-lighthouse.gif`, `supertuxkart-metal-snow.gif` | Six seconds each of SuperTuxKart 1.5 racing through Metal, cut from screen recordings made on the 82X5 (lighthouse and snow mountain tracks). |
-| `video-tools-checklist.jpg`, `video-tools-stress.jpg` | [Hackintosh Video Tools](https://github.com/RLuf/hackintosh-video-tools) on the same machine: the acceleration checklist and the stress panel. |
+| `video-tools-checklist.jpg`, `video-tools-stress.jpg` | [Hackintosh Video Tools](https://github.com/RLuf/hackintosh-video-tools) windows of the app (acceleration checklist and stress panel), captured on macOS 15.8.3 in a virtual machine. |
 
 ## Credits
 

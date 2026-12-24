@@ -58,7 +58,7 @@ Recorded on the Lenovo IdeaPad 1 82X5 (Ryzen 5 7520U, Radeon 610M) with macOS Se
 | | |
 |---|---|
 | [![SuperTuxKart on Metal](docs/media/supertuxkart-metal-race.jpg)](docs/media/supertuxkart-metal-race.jpg) | [![Hackintosh Video Tools, stress panel](docs/media/video-tools-stress.jpg)](docs/media/video-tools-stress.jpg) |
-| **SuperTuxKart 1.5 on Metal** (MoltenVK, `--render-driver=vulkan`): **87.8 frames per second** at 1024 x 576. The overlay reads `IOAccelerator` `PerformanceStatistics` live. | **Hackintosh Video Tools**, stress panel: render, compute, GPU memory fill and H.264 encode at once, **0 errors in 10 minutes**, frames presented at **59.8 per second**. |
+| **SuperTuxKart 1.5 on Metal** (MoltenVK, `--render-driver=vulkan`): **87.8 frames per second** at 1024 x 576. The overlay reads `IOAccelerator` `PerformanceStatistics` live. | **Hackintosh Video Tools**, stress panel (window of the app). On the 82X5 the four loads together, render, compute, GPU memory fill and H.264 encode, ran for 10 minutes with **0 errors**, frames presented at **59.8 per second**. |
 
 **Videos** (English and Portuguese narration, captions burned in):
 
