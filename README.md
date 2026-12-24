@@ -40,6 +40,38 @@ This project applies a **51-patch series** on top of **RembrandtGfx** (a [Lilu](
 
 ---
 
+## Demonstrations
+
+<div align="center">
+
+[![Radeon 610M on macOS Sequoia, short video](docs/media/radeon610m-short.gif)](docs/media/radeon610m-short-en.mp4)
+
+</div>
+
+Recorded on the Lenovo IdeaPad 1 82X5 (Ryzen 5 7520U, Radeon 610M) with macOS Sequoia 15.8.5 (24H350).
+
+| | |
+|---|---|
+| [![SuperTuxKart on Metal](docs/media/supertuxkart-metal-race.jpg)](docs/media/supertuxkart-metal-race.jpg) | [![Hackintosh Video Tools, stress panel](docs/media/video-tools-stress.jpg)](docs/media/video-tools-stress.jpg) |
+| **SuperTuxKart 1.5 on Metal** (MoltenVK, `--render-driver=vulkan`): **87.8 frames per second** at 1024 x 576. The overlay reads `IOAccelerator` `PerformanceStatistics` live. | **Hackintosh Video Tools**, stress panel: render, compute, GPU memory fill and H.264 encode at once, **0 errors in 10 minutes**, frames presented at **59.8 per second**. |
+
+**Videos** (English and Portuguese narration, captions burned in):
+
+| Video | English | Português |
+|---|---|---|
+| The 610M under macOS Sequoia in 30 seconds | [watch](docs/media/radeon610m-short-en.mp4) | [assistir](docs/media/radeon610m-short-pt.mp4) |
+| The display tick: 61.75 per second measured, 60.00 with `-rmbvblsync` | [watch](docs/media/radeon610m-frameclock-en.mp4) | [assistir](docs/media/radeon610m-frameclock-pt.mp4) |
+
+### Test your own machine: Hackintosh Video Tools
+
+[**Hackintosh Video Tools**](https://github.com/RLuf/hackintosh-video-tools) is a free macOS app (one `.dmg`, Intel and Apple silicon) that tells whether video acceleration really works on a hackintosh, on any GPU: 20 real tests (Metal render and compute, OpenGL, OpenCL, presentation on screen, video encode and decode), each in its own process, a checklist to tick by eye, live graphs of memory, GPU and CPU load, a stress run and a report to attach to an issue. Download: [latest release](https://github.com/RLuf/hackintosh-video-tools/releases/latest).
+
+[![Hackintosh Video Tools, checklist](docs/media/video-tools-checklist.jpg)](https://github.com/RLuf/hackintosh-video-tools)
+
+Artwork credits for the captures are in [`docs/media/README.md`](docs/media/README.md).
+
+---
+
 ## Installation
 
 **No macOS on the computer yet?** Start with [**fzmacinstall**](https://github.com/RLuf/fzmacinstall): from Linux, it prepares a disk with Apple's recovery and an OpenCore EFI generated for your hardware. With macOS Sequoia installed, come back here for the graphics driver.
@@ -167,6 +199,7 @@ OpenCore (EFI/OC)
 |---|---|
 | [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`); options in [`installer/README.md`](installer/README.md) |
 | [`docs/MANUAL-INSTALL.md`](docs/MANUAL-INSTALL.md) | The driver installation command by command, with the second copy of the EFI and the way back through Linux |
+| [`docs/media/`](docs/media/) | Demonstrations: screen captures and short videos of the driver running, shown in [Demonstrations](#demonstrations) ([index](docs/media/README.md)) |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Hackintosh troubleshooting: problems during the macOS Sequoia installation and what to do |
 | [`docs/porte-610m/`](docs/porte-610m/) | The port: patch series, build and lab scripts, research tools and generated tables, with an index in [`docs/porte-610m/README.md`](docs/porte-610m/README.md) |
 | [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | All 54 patches in the series, applicable via `git am` onto upstream `87a01b5`; [index](docs/porte-610m/patches/README.md) with date, subject and kext label of each |

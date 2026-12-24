@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Demonstrations on the main page (2026-12-24)
+
+- New `docs/media/`: captures of SuperTuxKart 1.5 on Metal (87.8 frames per second at 1024 x 576 on the Lenovo 82X5, macOS 15.8.5) and of Hackintosh Video Tools, and two short videos in English and Portuguese with narration and captions.
+- `README.md`: new section "Demonstrations", with the animated preview, the captures, the videos and the presentation of [Hackintosh Video Tools](https://github.com/RLuf/hackintosh-video-tools), the app that tests video acceleration on any hackintosh.
+
 ## [v0054] - 2026-12-24
 
 ### Display tick on the vertical blank behind the boot-arg `-rmbvblsync` (2026-12-24)
