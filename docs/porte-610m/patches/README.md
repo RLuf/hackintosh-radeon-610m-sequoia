@@ -18,7 +18,7 @@ git am /path/to/docs/porte-610m/patches/[0-9][0-9][0-9][0-9]-*.patch
 - A driver change is a new numbered patch at the end. An existing patch is never rewritten.
 - A change in behavior moves the kext log label, the `kext patch NNNN` text the driver prints in the stage 3 line of its log. The label is not the patch number: the table gives the label the driver carries after each patch.
 
-## The 59 patches
+## The 60 patches
 
 The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after applying the series up to that patch. Patches `0001` to `0015` come before the label line exists.
 
@@ -83,3 +83,4 @@ The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after app
 | [`0057`](0057-610m-rmbpcalloc7e-reaches-the-OpenGL-driver-GPU-hang.patch) | 2026-12-24 | `0043` | 610m: -rmbpcalloc7e reaches the OpenGL driver (GPU hang in instanced draws) |
 | [`0058`](0058-610m-rmbvcn-publishes-the-codecs-by-itself-once-the-.patch) | 2026-12-24 | `0043` | 610m: -rmbvcn publishes the codecs by itself once the checks pass |
 | [`0059`](0059-610m-rmbsensors-publishes-the-raw-thermal-register-a.patch) | 2026-12-24 | `0043` | 610m: -rmbsensors publishes the raw thermal register as 64 bits |
+| [`0060`](0060-610m-the-interrupt-watchdog-measures-only-the-ring-i.patch) | 2026-12-24 | `0060` | 610m: the interrupt watchdog measures only, the ring is never stopped |

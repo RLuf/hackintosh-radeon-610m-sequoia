@@ -1,0 +1,128 @@
+From ffb9a2df8ad36c96981c382126aceb5e30cb2175 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 10:28:56 +0000
+Subject: [PATCH] 610m: the interrupt watchdog measures only, the ring is never
+ stopped
+
+Measured on the 82X5 (macOS 15.8.5, series 0001 to 0059), 3707 s after
+boot, with a page of sixty 4000x3000 photos scrolling in Firefox:
+
+  irq: WATCHDOG: storm (in 100 ms: 2282 get-wptr calls, 2316 entries;
+  wptr a940): stopping the ring
+  irq: STOP (storm): ring 0 cntl 1033011f -> 1031011e
+  irq: WATCHDOG: disableInterrupt(1) = 0
+
+One 100 ms sample passed the limit of 2000 get-wptr calls with one entry
+per call (ring entries by client over the boot: 8 SDMA0 1604664, 0x14
+GRBM_CP 801422). With the ring stopped and the MSI disabled no engine
+reported completion: 2 s later "initial wait for 1 second expired", then
+"Signaling hardware error on channel N", "HW Channel 11 SDMA0 is busy",
+"SDMA0_PAGE is busy", "HW Channel 0 GFX is busy" and "IOAccelDisplayPipe
+transaction stamp time out" until the restart, the screen frozen.
+
+- By default the watchdog of patch 0025 measures and never stops the
+  ring. A sample over 2000 get-wptr calls or 20000 entries in 100 ms, or
+  with the overflow bit of IH_RB_WPTR, is logged at most once every 10 s
+  ("irq: watchdog: busy sample ... ring left running"); the kext writes
+  nothing to the ring. The line of each minute gains the peak of that
+  minute ("irq: watchdog: peak of the last minute in 100 ms").
+- -rmbirqwatch: the watchdog stops the ring again, at 5000 get-wptr
+  calls or 50000 entries in 100 ms, or on the overflow bit.
+- The kext log label goes from 0043 to 0060.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/kern_start.cpp | 48 ++++++++++++++++++++++++++++-----
+ 1 file changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/src/RembrandtGfx/kern_start.cpp b/src/RembrandtGfx/kern_start.cpp
+index dee3b18..c2f9ba0 100644
+--- a/src/RembrandtGfx/kern_start.cpp
++++ b/src/RembrandtGfx/kern_start.cpp
+@@ -317,7 +317,8 @@ static uint64_t wrapFbEnableControllerRefused(uint64_t fb, uint64_t, uint64_t, u
+ //   sudo nvram rmb-irq=d     the same call with every write still dropped, only logged
+ //                            (any value not starting with 'd' means pass, "0" included)
+ //   sudo nvram rmb-msg1b=1   message 0x1b; refused until rmb-irq=1 has run
+-// A watchdog stops the ring (ihStopNow, disableInterrupt) if it storms or overflows.
++// A watchdog measures the ring; with -rmbirqwatch it stops it (ihStopNow, disableInterrupt) if it
++// storms or overflows (patch 0060).
+ // Defined here, at global scope: display.cpp is wrapped in an anonymous namespace, and a definition
+ // there leaves these names undefined for the rest of the kext (a kext link accepts that; the first
+ // use page-faulted in ihSnap, panic of 25/11 15:48).
+@@ -367,17 +368,36 @@ static bool irqStart(uint64_t ctrl, bool dry) {
+ 	return !(r & 0xFFFFFFFF);
+ }
+ // One step of the watchdog, every 100 ms: true once the ring had to be stopped.
++// Patch 0060: by default the watchdog only measures and never stops the ring. Measured on the 82X5
++// (macOS 15.8.5, series 0001 to 0059) 3707 s after boot, with a page of sixty 4000x3000 photos
++// scrolling in Firefox: one sample of 2282 get-wptr calls with 2316 entries (clients 8 SDMA0 and
++// 0x14 GRBM_CP) passed the limit of 2000 calls, the ring was stopped and the MSI disabled, and from
++// then on every channel timed out ("Signaling hardware error", SDMA0, SDMA0_PAGE and GFX busy)
++// until the restart. Now a sample over 2000 calls or 20000 entries, or with the overflow bit of
++// IH_RB_WPTR, is logged, at most once every 10 s, and the ring keeps running (the accelerator's
++// own handler owns the ring, the kext writes nothing to it); the line of each minute carries the
++// peak of that minute.
++// `-rmbirqwatch` = the watchdog stops the ring again, at 5000 get-wptr calls or 50000 entries in
++// 100 ms, or on the overflow bit.
+ static bool irqWatch() {
+-	static uint32_t lastCalls, lastEntries, quiet;
++	static uint32_t lastCalls, lastEntries, quiet, samples, peakCalls, peakEntries, over, overLogged;
++	static int stops = -1;
+ 	static bool stopped;
+ 	if (stopped || !gIrqMgr)
+ 		return stopped;
++	if (stops < 0) {
++		stops = checkKernelArgument("-rmbirqwatch") ? 1 : 0;
++		LOG("irq: watchdog: %s", stops ? "stops the ring at 5000 get-wptr calls or 50000 entries in 100 ms, or on overflow (-rmbirqwatch)"
++		                               : "measures only, the ring is never stopped (-rmbirqwatch absent)");
++	}
+ 	uint32_t c, e, st;
+ 	ihFlushStats(c, e, st);
+ 	uint32_t dc = c - lastCalls, de = e - lastEntries, wptr = mmioRead(0x1124);
+ 	lastCalls = c, lastEntries = e;
+-	bool storm = dc > 2000 || de > 20000, overflow = wptr != 0xFFFFFFFF && (wptr & 1);
+-	if (storm || overflow) {
++	bool overflow = wptr != 0xFFFFFFFF && (wptr & 1);
++	samples++;
++	if (stops && (dc > 5000 || de > 50000 || overflow)) {
++		bool storm = dc > 5000 || de > 50000;
+ 		stopped = true;
+ 		LOG("irq: WATCHDOG: %s (in 100 ms: %u get-wptr calls, %u entries; wptr %x): stopping the ring", storm ? "storm" : "ring overflow", dc, de, wptr);
+ 		ihStopNow(storm ? "storm" : "overflow");
+@@ -386,7 +406,23 @@ static bool irqWatch() {
+ 		if (pci && idx >= 0)
+ 			LOG("irq: WATCHDOG: disableInterrupt(%d) = %x", idx, pci->disableInterrupt(idx));
+ 		ihSnap("stopped");
+-	} else if (++quiet % 600 == 0) {
++		return stopped;
++	}
++	if (dc > peakCalls)
++		peakCalls = dc;
++	if (de > peakEntries)
++		peakEntries = de;
++	if (dc > 2000 || de > 20000 || overflow) {
++		over++;
++		if (!overLogged || samples - overLogged >= 100) {
++			overLogged = samples;
++			LOG("irq: watchdog: %s (in 100 ms: %u get-wptr calls, %u entries; wptr %x), %u s after the start: ring left running (sample %u of this kind)",
++			    overflow ? "overflow bit" : "busy sample", dc, de, wptr, samples / 10, over);
++		}
++	}
++	if (++quiet % 600 == 0) {
++		LOG("irq: watchdog: peak of the last minute in 100 ms: %u get-wptr calls, %u entries; %u busy samples since the start", peakCalls, peakEntries, over);
++		peakCalls = peakEntries = 0;
+ 		ihSnap("alive");  // once a minute
+ 	}
+ 	return stopped;
+@@ -1321,7 +1357,7 @@ static uint64_t stage3_ttl_hw_init(uint64_t a, uint64_t b, uint64_t c, uint64_t
+ 	}
+ 	gStage3Armed = true;
+ 	LOG("stage 3: preflight passed, hardware init allowed");
+-	LOG("stage 3: kext patch 0043 (Radeon 610M port by Roger Luft), built " __DATE__ " " __TIME__ "; forced RLC accept %s; asd %s; cam check %s; gart clean %s; utcl2 harvest %s; framebuffers %s; accelerator message 6 %s",
++	LOG("stage 3: kext patch 0060 (Radeon 610M port by Roger Luft), built " __DATE__ " " __TIME__ "; forced RLC accept %s; asd %s; cam check %s; gart clean %s; utcl2 harvest %s; framebuffers %s; accelerator message 6 %s",
+ 	    checkKernelArgument("-rmbacceptrlc") ? "ON (-rmbacceptrlc)" : "off",
+ 	    checkKernelArgument("-rmbsendasd") ? "sent (-rmbsendasd)" : "not sent",
+ 	    checkKernelArgument("-rmbcamcheck") ? "Apple's (-rmbcamcheck)" : "skipped",
+-- 
+2.43.0
+

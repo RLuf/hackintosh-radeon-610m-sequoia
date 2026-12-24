@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0060] - 2026-12-24
+
+### Interrupts keep running under heavy load (2026-12-24)
+
+- Patch `0060`: interrupts keep running under heavy load. Fixes a screen freeze reproduced on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5) while scrolling a page of sixty 4000 x 3000 photos in Firefox with Apple Maps open.
+- Measured on the 82X5 with the kext built there from the series `0001` to `0060` (SHA-256 `323283e85f844773c555cc0c3d527b1b4c95296181c8d2f0c14e2db03447cab6`): about 710,000 Metal command buffers completed under a load generator with 1 to 12 queues, 0 errors and no GPU restart report.
+- Same kext, a WebGL 2 page, the sixty photos and Apple Maps open together: Firefox 162.0.2 for 4 min, scrolling at 38.5 frames per second, 85.6 C; Chrome for 3 min 46 s, 59.9 frames per second, 84.1 C. No error line in the driver log.
+- The kext log label goes from `0043` to `0060` (`stage 3: kext patch 0060`).
+- `git am` of the 60 patches on `87a01b5` applies in order.
+
 ## [v0059] - 2026-12-24
 
 ### `RMBSensors`: raw thermal register as 64 bits, TJ_SEL range (2026-12-24)
