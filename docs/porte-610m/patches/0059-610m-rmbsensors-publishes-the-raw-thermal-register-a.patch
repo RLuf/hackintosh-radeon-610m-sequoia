@@ -1,0 +1,58 @@
+From 64252cf943182cea325a12761345491729a63fd5 Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 05:18:05 +0000
+Subject: [PATCH] 610m: -rmbsensors publishes the raw thermal register as 64
+ bits
+
+Measured on the 82X5 (macOS 15.8.5): RMBSensors is published every 2 s,
+first sample 83.875 C, GFXCLK 400 MHz, FCLK 1200 MHz; over a test run the
+temperature went from 53.75 C at rest to 98.0 C and the clock up to
+1900 MHz.
+
+- "THM_TCON_CUR_TMP" was a 32-bit OSNumber: with bit 31 set ioreg showed
+  it sign-extended (18446744071627800576 for 0x84eb0000). It is now a
+  64-bit number and reads 0x84eb0000.
+- CUR_TEMP also takes the -49 C range when TJ_SEL (bits 17:16) is 3, the
+  same rule as Linux k10temp (get_raw_temp). k10temp has no Tctl offset
+  for family 17h models a0h-afh, so the scale is the one already used.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/smu.cpp | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/src/RembrandtGfx/smu.cpp b/src/RembrandtGfx/smu.cpp
+index 53a254c..8921610 100644
+--- a/src/RembrandtGfx/smu.cpp
++++ b/src/RembrandtGfx/smu.cpp
+@@ -134,13 +134,15 @@ bool thmDecode(uint32_t raw, int32_t &mC) {
+ 	if (!raw || raw == 0xFFFFFFFF)
+ 		return false;
+ 	mC = static_cast<int32_t>(raw >> 21) * 125;
+-	if (raw & (1u << 19))
++	// Patch 0059: TJ_SEL (bits 17:16) equal to 3 selects the same -49 C range, as Linux k10temp reads it.
++	if ((raw & (1u << 19)) || (raw & (3u << 16)) == (3u << 16))
+ 		mC -= 49000;
+ 	return mC > -40000 && mC < 150000;
+ }
+ 
+-void sensorNumber(OSDictionary *d, const char *key, uint64_t v) {
+-	if (auto n = OSNumber::withNumber(v, 32)) {
++// Patch 0059: a 32-bit OSNumber with bit 31 set reads back sign-extended in ioreg, so the raw register goes as 64 bits.
++void sensorNumber(OSDictionary *d, const char *key, uint64_t v, unsigned bits = 32) {
++	if (auto n = OSNumber::withNumber(v, bits)) {
+ 		d->setObject(key, n);
+ 		n->release();
+ 	}
+@@ -184,7 +186,7 @@ void smuSensorThread(void *, wait_result_t) {
+ 		samples++;
+ 		sensorNumber(d, "Samples", samples);
+ 		sensorNumber(d, "Interval(ms)", 2000);
+-		sensorNumber(d, "THM_TCON_CUR_TMP", raw);
++		sensorNumber(d, "THM_TCON_CUR_TMP", raw, 64);
+ 		if (tOk) {
+ 			sensorNumber(d, "Temperature(C)", static_cast<uint32_t>((mC + 500) / 1000));
+ 			sensorNumber(d, "Temperature(mC)", static_cast<uint32_t>(mC));
+-- 
+2.43.0
+

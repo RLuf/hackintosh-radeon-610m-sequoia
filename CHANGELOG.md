@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0059] - 2026-12-24
+
+### `RMBSensors`: raw thermal register as 64 bits, TJ_SEL range (2026-12-24)
+
+- Patch `0059`: `RMBSensors` measured on the 82X5 (macOS 15.8.5): first sample 83.875 C, GFXCLK 400 MHz, FCLK 1200 MHz; from 53.75 C at rest to 98.0 C under the test run, clock up to 1900 MHz. The raw `THM_TCON_CUR_TMP` is now a 64-bit number (as 32 bits `ioreg` showed it sign-extended), and the -49 C range also applies when TJ_SEL (bits 17:16) is 3, as in Linux `k10temp`, which has no Tctl offset for family 17h models a0h-afh.
+- Measured on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5) with the kext built there from the series `0001` to `0059` (SHA-256 `253bd025611968be11ee6c17d2ba66462c3dd0c2fbf5a2fe0618a9439dd3b222`), boot-args with `-rmbvcn` and `-rmbsensors`: the eight codec properties published at +21 s; Hackintosh Video Tools 20 of 20, H.264 decode 632.6 frames per second, HEVC decode 551.7, H.264 encode 187.4, HEVC encode 155.8; SuperTuxKart on OpenGL 116.8 frames per second, 0 hangs; no panic and no GPU restart report.
+
 ## [v0058] - 2026-12-24
 
 ### Hardware video (VCN): `-rmbvcn` publishes the codecs by itself after its checks (2026-12-24)

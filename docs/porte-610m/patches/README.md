@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only | Copyright (C) 2026 Roger Luft <https://github.com/RLuf> | https://github.com/RLuf/hackintosh-radeon-610m-sequoia -->
 # docs/porte-610m/patches/ — the driver, as a patch series
 
-The Radeon 610M driver is not kept as a source tree. It is the upstream RembrandtGfx at commit `87a01b5` ([caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)) plus the 58 patches of this folder, applied in order with `git am`. All of them are authored by Roger Luft.
+The Radeon 610M driver is not kept as a source tree. It is the upstream RembrandtGfx at commit `87a01b5` ([caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh](https://github.com/caoshiyuan0211-blip/winmax2-2022-6800u-hackintosh)) plus the 59 patches of this folder, applied in order with `git am`. All of them are authored by Roger Luft.
 
 ## How to use
 
@@ -18,7 +18,7 @@ git am /path/to/docs/porte-610m/patches/[0-9][0-9][0-9][0-9]-*.patch
 - A driver change is a new numbered patch at the end. An existing patch is never rewritten.
 - A change in behavior moves the kext log label, the `kext patch NNNN` text the driver prints in the stage 3 line of its log. The label is not the patch number: the table gives the label the driver carries after each patch.
 
-## The 58 patches
+## The 59 patches
 
 The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after applying the series up to that patch. Patches `0001` to `0015` come before the label line exists.
 
@@ -82,3 +82,4 @@ The "kext label" column is read from `src/RembrandtGfx/kern_start.cpp` after app
 | [`0056`](0056-610m-rmbsensors-publishes-die-temperature-and-clocks.patch) | 2026-12-24 | `0043` | 610m: -rmbsensors publishes die temperature and clocks in the I/O Registry |
 | [`0057`](0057-610m-rmbpcalloc7e-reaches-the-OpenGL-driver-GPU-hang.patch) | 2026-12-24 | `0043` | 610m: -rmbpcalloc7e reaches the OpenGL driver (GPU hang in instanced draws) |
 | [`0058`](0058-610m-rmbvcn-publishes-the-codecs-by-itself-once-the-.patch) | 2026-12-24 | `0043` | 610m: -rmbvcn publishes the codecs by itself once the checks pass |
+| [`0059`](0059-610m-rmbsensors-publishes-the-raw-thermal-register-a.patch) | 2026-12-24 | `0043` | 610m: -rmbsensors publishes the raw thermal register as 64 bits |
