@@ -47,7 +47,7 @@ SOFTWARE.
 ## MendocinoPowerManagement (GPL-2.0)
 
 - Origin: [HarveyYasuo/hp-14-em0021la-sequoia](https://github.com/HarveyYasuo/hp-14-em0021la-sequoia), commit `5a4cae73051277ff2276876cfad53ecb9428fe61` (2026-12-06), `src/MendocinoPowerManagement` (0.4.2) and `src/MendocinoTelemetry/Shared/MendocinoCpu.h`.
-- Copied unchanged into [`third_party/mendocino/`](third_party/mendocino/), with the origin's `LICENSE` and `LICENSE.SMCAMDProcessor`. Separate kext, optional (`install-610m.sh --power`); RembrandtGfx does not use its code.
+- Copied into [`third_party/mendocino/`](third_party/mendocino/), with the origin's `LICENSE` and `LICENSE.SMCAMDProcessor`. Changed here on 2026-12-19 by Roger Luft in two files, `Sources/MendocinoCppcEpp.cpp` and `Shared/CppcAutomaticPolicy.h`: the CPPC bounds are read from each CPU. Separate kext, optional (`install-610m.sh --power`); RembrandtGfx does not use its code.
 
 ## Hardware Programming References (No Code Copied)
 
@@ -66,7 +66,7 @@ SOFTWARE.
 ## License Compliance Status
 
 1. **Done.** The full Radeonized notice (copyright and permission text verbatim) is included in the source tree alongside `buildV2` in `display.cpp` (patch 0048, comment only).
-2. **Done.** The compiled binary `src/RembrandtGfx/RembrandtGfx` that accidentally entered patch 0043 during development was removed from the series. The series contains 50 plain-text patch files, zero binaries, applies cleanly with `git am` onto upstream `87a01b5`, and compiles cleanly.
+2. **Done.** The compiled binary `src/RembrandtGfx/RembrandtGfx` that accidentally entered patch 0043 during development was removed from the series. The series contains 60 plain-text patch files, zero binaries, applies cleanly with `git am` onto upstream `87a01b5`, and compiles cleanly.
 3. **Done.** Git history was cleaned prior to making this repository public: no compiled kext binary, machine VBIOS, or AMD firmware binary exists in any commit of the public repository history.
 
 ## Methodology

@@ -7,7 +7,7 @@ Replace three things with yours wherever they appear:
 
 | In this guide | Yours |
 |---|---|
-| `Radeon610M-<version>` | the folder unzipped from the [latest release](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/releases/latest), e.g. `Radeon610M-v0054` |
+| `Radeon610M-<version>` | the folder unzipped from the [latest release](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/releases/latest), e.g. `Radeon610M-v0060` |
 | `disk0s1` | the EFI partition found in [Step 2](#step-2--find-the-efi-partition) |
 | `/Volumes/USBSTICK` | a USB stick or partition formatted as FAT32 or exFAT, used in [Step 5](#step-5--second-copy-of-the-efi-outside-the-macos-disk) |
 

@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Documentation brought up to `v0060` (2026-12-24)
+
+- `README.md`: 60 patches, the kext label after `0060`, the three optional boot-args, and the capabilities of `v0053` to `v0060` with what was measured.
+- `docs/TROUBLESHOOTING.md`: the OpenGL entry points to `v0057`, new entry "The screen freezes under heavy load" (`v0060`), and every entry comes before the closing notes.
+- `docs/INSTALL.md`: macOS versions in the requirements, `-rmbvcn` as it works from `v0058`, and the optional features under "What works".
+- `third_party/mendocino/MendocinoPowerManagement.en.md`: English translation of HarveyYasuo's README; the original stays as written. The change of 2026-12-19 to two of its source files is now stated in `third_party/mendocino/README.md`, `CREDITS.md` and `AGENTS.md`.
+- `AGENTS.md`: the list of what a release updates before it is finished.
+- `AUTHORS.md` and `CREDITS.md`: patch count. `docs/README.md`, `docs/MANUAL-INSTALL.md` and `docs/porte-610m/tools-fzmacinstall/README.md`: descriptions and example version.
+
 ## [v0060] - 2026-12-24
 
 ### Interrupts keep running under heavy load (2026-12-24)

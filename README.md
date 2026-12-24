@@ -27,7 +27,7 @@ On **November 26, 2026**, full **Metal 3D rendering** and **GPU-composited Windo
 
 Out of the box, macOS ships zero support for AMD Mendocino (`GC 10.3.7`): `ioreg -c IOAccelerator` comes up empty, no Apple kext matches `0x1506`, and existing community AMD APU efforts — such as NootedRed (Vega) and Radeonized for the 680M ([`src/common/rb_gpuname.h:57`](https://github.com/FranciumOS-org/Radeonized/blob/a5399fe1f3f0338dce3996c6638e78822c5d942c/src/common/rb_gpuname.h#L57-L58)) — do not support the 610M.
 
-This project applies a **51-patch series** on top of **RembrandtGfx** (a [Lilu](https://github.com/acidanthera/Lilu) kernel plugin) to adapt Apple's **Navi 23** graphics stack (`AMDRadeonX6000`, `AMDRadeonX6000Framebuffer`, `AMDRadeonX6000HWLibs`, and the user-space Metal driver) at runtime to Mendocino's much smaller silicon — discovered boot by boot by cross-checking live hardware measurements against Linux `amdgpu`, Mesa, and Apple binary disassembly.
+This project applies a **60-patch series** on top of **RembrandtGfx** (a [Lilu](https://github.com/acidanthera/Lilu) kernel plugin) to adapt Apple's **Navi 23** graphics stack (`AMDRadeonX6000`, `AMDRadeonX6000Framebuffer`, `AMDRadeonX6000HWLibs`, and the user-space Metal driver) at runtime to Mendocino's much smaller silicon — discovered boot by boot by cross-checking live hardware measurements against Linux `amdgpu`, Mesa, and Apple binary disassembly.
 
 ### Measured Highlights
 
@@ -56,7 +56,7 @@ bash install-610m.sh --power --apply   # also install the CPU power module (Ryze
 
 From `v0044` the package also carries `MendocinoPowerManagement.kext` (CPU idle C1/C2 for the Ryzen 5 7520U, by HarveyYasuo, GPL-2.0), installed only with `--power`.
 
-From `v0052` the release number is the number of the last patch in the series. Two features are optional and off by default, each turned on by one boot-arg: `-rmbvcn` (`v0053`, hardware video, VCN) and `-rmbvblsync` (`v0054`, display tick on the panel's vertical blank, measured at 60.00 ticks per second on the reference machine). See [Optional features](docs/INSTALL.md#optional-features).
+From `v0052` the release number is the number of the last patch in the series. Three features are optional and off by default, each turned on by one boot-arg: `-rmbvcn` (`v0053`, H.264 and HEVC hardware video; from `v0058` the codecs are published with no other step), `-rmbvblsync` (`v0054`, display tick on the panel's vertical blank, measured at 60.00 ticks per second on the reference machine) and `-rmbsensors` (`v0056`, die temperature and GPU clocks in the I/O Registry). See [Optional features](docs/INSTALL.md#optional-features).
 
 ---
 
@@ -72,7 +72,8 @@ Problems seen while installing macOS Sequoia on the reference machine, and what 
 | **White desktop background** after the installation finishes | The animated wallpaper needs graphics acceleration: install the [Radeon 610M driver](docs/INSTALL.md). [Details](docs/TROUBLESHOOTING.md#white-desktop-background-after-installing-macos-sequoia) |
 | **`VFCT table: NOT published by macOS`** when the driver installer runs | Copy the table from Linux on the same computer (`/sys/firmware/acpi/tables/VFCT`) and pass it with `--vfct`. Each computer needs its own. [Details](docs/TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer) |
 | **OpenCore menu waits for a key forever** at every boot | Set `Misc` > `Boot` > `Timeout` to `5` in `config.plist`; with `0` the menu has no countdown. [Details](docs/TROUBLESHOOTING.md#opencore-menu-waits-for-a-key-forever) |
-| **A game using OpenGL freezes the screen** (seen with SuperTuxKart) | Run the game with its Metal renderer, which runs. [Details](docs/TROUBLESHOOTING.md#a-game-using-opengl-freezes-the-screen) |
+| **A game using OpenGL freezes the screen** (seen with SuperTuxKart up to `v0056`) | Install `v0057` or newer: the same game runs on OpenGL at 115.7 to 118.2 frames per second. [Details](docs/TROUBLESHOOTING.md#a-game-using-opengl-freezes-the-screen) |
+| **The screen freezes under heavy load** (seen with a page of very large photos, up to `v0059`) | Install `v0060` or newer. [Details](docs/TROUBLESHOOTING.md#the-screen-freezes-under-heavy-load) |
 | The graphics driver installer stops, or macOS does not boot after it | [Common problems](docs/INSTALL.md#common-problems) and [If it does not boot](docs/INSTALL.md#if-it-does-not-boot) |
 
 Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**. The driver installation command by command, with the way back: **[Installing the driver by hand](docs/MANUAL-INSTALL.md)**.
@@ -94,7 +95,7 @@ Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**. The drive
 
 ## Capabilities & Milestone Matrix
 
-> **Patch numbering note:** The kext log label (`kext patch 00NN`) exists from patch `0016` on and follows the patch number up to `0028` (patch `0018` keeps label `0017`); it diverges from `0028b` onward across the **54 patch files** (`0001`–`0054`). `0047` is kext label `0041`; `0049` adds the authorship notice, `0050` sets kext label `0042` and `0051` (PCI revision `C2`, Ryzen 3 7320U) sets kext label `0043`; `0052` (pipeBankXor 0 at `rmbstage=3`) and `0053` (hardware video behind `-rmbvcn`) keep it. See [`docs/porte-610m/patches/README.md`](docs/porte-610m/patches/README.md) for the label after each patch and [`CHANGELOG.md`](CHANGELOG.md) for the history.
+> **Patch numbering note:** The kext log label (`kext patch 00NN`) exists from patch `0016` on and follows the patch number up to `0028` (patch `0018` keeps label `0017`); it diverges from `0028b` onward across the **60 patch files** (`0001`–`0060`). `0047` is kext label `0041`; `0049` adds the authorship notice, `0050` sets kext label `0042` and `0051` (PCI revision `C2`, Ryzen 3 7320U) sets kext label `0043`; `0052` to `0059` keep it, and `0060` sets kext label `0060`. See [`docs/porte-610m/patches/README.md`](docs/porte-610m/patches/README.md) for the label after each patch and [`CHANGELOG.md`](CHANGELOG.md) for the history.
 
 | Capability | Status | Kext Label |
 |---|---|---|
@@ -106,6 +107,16 @@ Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**. The drive
 | **Metal 3D Rendering** (animated *Macintosh* & *Sequoia* wallpapers, 3D/compute shaders) | ✅ | **`0035`** |
 | **SMU Dynamic Clock Boost** (`GFXCLK` scaling up to **1900 MHz** under load) | ✅ | `0036` |
 | **GPU-Composited Internal Display** (`AGDC`, `OTG0` timings, `HUBP0` linear page-flip; `WindowServer` ~3% CPU) | ✅ | **`0037–0041`** |
+
+The features below came after label `0043`, which patches `0052` to `0059` keep, so they are listed by patch and release. All were measured on the Lenovo 82X5 with macOS 15.8.5:
+
+| Capability | Status | Patch | Release |
+|---|---|---|---|
+| **H.264 and HEVC hardware video** (`-rmbvcn`): decode 632.6 and 551.7 frames per second, encode 187.4 and 155.8; Hackintosh Video Tools 20 of 20 | ✅ | `0053`, `0055`, `0058` | `v0053`, automatic from `v0058` |
+| **Display tick on the vertical blank** (`-rmbvblsync`): 60.00 ticks per second on a 60.00 Hz panel | ✅ | `0054` | `v0054` |
+| **Sensors** (`-rmbsensors`): die temperature, GFX and fabric clocks in the `RMBSensors` dictionary | ✅ | `0056`, `0059` | `v0056` |
+| **OpenGL 4.1 games** (SuperTuxKart 1.5 at 115.7 to 118.2 frames per second, 0 hangs) | ✅ | `0057` | `v0057` |
+| **Interrupts under heavy load** (about 710,000 Metal command buffers, 0 errors) | ✅ | `0060` | `v0060` |
 
 ---
 

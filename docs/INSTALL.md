@@ -15,7 +15,7 @@ No macOS on the computer yet? Install it first with [fzmacinstall](https://githu
 | Requirement | How to check |
 |---|---|
 | Laptop with an **AMD Radeon 610M** (`1002:1506`: Ryzen 5 7520U, Ryzen 3 7320U and other Mendocino chips) | `System Information` > `Graphics/Displays` shows `Device ID: 0x1506` |
-| **macOS Sequoia 15.8.1** installed and booting through **OpenCore** | `sw_vers -productVersion` prints `15.8.1` |
+| **macOS Sequoia 15.8.1 or 15.8.5** (it has also run on 15.8.3 and 15.8.4) installed and booting through **OpenCore** | `sw_vers -productVersion` prints the version |
 | **Lilu** in the EFI (if missing, the installer adds the official Lilu 1.7.2) | `EFI/OC/Kexts/Lilu.kext` |
 | Apple's command line tools (for `python3`) | Nothing to do: if they are missing, the installer asks macOS for them, Apple's window opens, you click **Install** and accept the license, and the installer waits and continues by itself |
 | Internet access (to download the driver, unless you have the release `.zip`) | — |
@@ -155,11 +155,11 @@ With the driver up it shows `"MetalPluginName" = "AMDRadeonX6000MTLDriver"`, the
 
 ## Optional features
 
-Three features of the driver are off by default. Each one is turned on by adding one word to `boot-args` in `EFI/OC/config.plist` (`NVRAM` > `Add` > `7C436110-AB2A-4BBB-A880-FE41995C9F82`) and turned off by taking it out and restarting. Without them the driver behaves as in `v0052`.
+Three features of the driver are off by default. Each one is turned on by adding one word to `boot-args` in `EFI/OC/config.plist` (`NVRAM` > `Add` > `7C436110-AB2A-4BBB-A880-FE41995C9F82`) and turned off by taking it out and restarting. None of them is needed for Metal, OpenGL or the GPU-composited desktop.
 
 | Boot-arg | Since | What it does | In the driver log |
 |---|---|---|---|
-| `-rmbvcn` | `v0053` | Hardware video (VCN): the kext serves the VCN 3.1.1 firmware, sets the MMHUB table for this chip and powers the VCN and JPEG blocks up through the SMU. From `v0055` the H.264 and HEVC codecs are published on request, after the checks below. | lines starting with `vcn:` |
+| `-rmbvcn` | `v0053` | Hardware video (VCN): the kext serves the VCN 3.1.1 firmware, sets the MMHUB table for this chip and powers the VCN and JPEG blocks up through the SMU. From `v0058` the H.264 and HEVC codecs are published by themselves, after the checks below. | lines starting with `vcn:` |
 | `-rmbvblsync` | `v0054` | The display tick follows the vertical blank of the panel instead of a timer. Measured on the Lenovo 82X5 (macOS 15.8.5): 60.00 ticks per second, against 61.75 with the timer on a 60.00 Hz panel. | `gopfb: tick follows OTG0 V_BLANK_START (-rmbvblsync)` |
 | `-rmbsensors` | `v0056` | Every 2 s, read-only, the kext reads the die temperature and the GFX and fabric clocks and publishes them as the `RMBSensors` dictionary of the accelerator. Read with `ioreg -rc AMDRadeonX6000_AMDNavi23GraphicsAccelerator -k RMBSensors`. Measured on the Lenovo 82X5 (macOS 15.8.5): 53.75 C at rest to 98.0 C under the test run, GFX clock 400 to 1900 MHz, fabric clock 1200 MHz. From `v0059` the raw `THM_TCON_CUR_TMP` is a 64-bit number. | `RMBSensors` on `AMDRadeonX6000_AMDNavi23GraphicsAccelerator` |
 
@@ -194,7 +194,10 @@ Measured on the Lenovo IdeaPad 1 82X5 (details in the [README](../README.md) and
 
 - **Metal 3D** and **OpenGL** acceleration, GPU compute;
 - internal panel composited by the GPU (WindowServer from ~49% to ~3% CPU);
-- dynamic GPU clock, up to 1900 MHz under load.
+- dynamic GPU clock, up to 1900 MHz under load;
+- H.264 and HEVC hardware video with `-rmbvcn`: Hackintosh Video Tools 20 of 20;
+- die temperature and GPU clocks in the I/O Registry with `-rmbsensors`;
+- display tick at 60.00 per second with `-rmbvblsync`.
 
 ## Uninstall
 
