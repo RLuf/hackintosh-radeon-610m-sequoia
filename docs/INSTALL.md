@@ -3,6 +3,8 @@
 
 This guide adds the driver (`RembrandtGfx.kext`) to a macOS Sequoia that **already boots through OpenCore** and adds graphics acceleration to it. An installer does the technical work: it detects the GPU, builds the video BIOS in the format Apple's driver expects, copies the kext and edits `config.plist`. Before writing anything, it backs up the EFI.
 
+No macOS on the computer yet? Install it first with [fzmacinstall](https://github.com/RLuf/fzmacinstall), which prepares a disk with Apple's recovery and an OpenCore EFI generated for your hardware.
+
 > [!WARNING]
 > This is an experimental kernel-level GPU driver. Do **Step 1** (rescue USB stick) before installing. Without it, a failed boot leaves you with no easy way back.
 
@@ -60,6 +62,8 @@ The installer shows, in this order:
 
 If any item fails, it stops and says why. See [Common problems](#common-problems).
 
+Prefer to follow every command with its expected answer, including the search for the EFI partition, a second copy of the EFI and the way back through Linux? See [Installing the driver by hand](MANUAL-INSTALL.md).
+
 ## Step 4 — Install
 
 ```bash
@@ -101,6 +105,8 @@ If every check passes, macOS is using the GPU. To exercise Metal, use an app lik
 
 ## Common problems
 
+Trouble installing macOS itself, such as `PKDownloadError error 8` or a long freeze on the installer's first boot? See [Hackintosh troubleshooting](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/blob/main/docs/TROUBLESHOOTING.md).
+
 **"VFCT table: NOT published by macOS"**
 Get the table from Linux booted from a USB stick (any live USB, such as Ubuntu):
 
@@ -108,7 +114,7 @@ Get the table from Linux booted from a USB stick (any live USB, such as Ubuntu):
 sudo cp /sys/firmware/acpi/tables/VFCT ~/VFCT.bin
 ```
 
-Copy `VFCT.bin` to macOS and run `bash install-610m.sh --vfct ~/VFCT.bin`.
+Copy `VFCT.bin` to macOS and run `bash install-610m.sh --vfct ~/VFCT.bin`. Use the table of the same computer: each machine has its own. Seen on macOS 15.8.5 (24H350); details in [Hackintosh troubleshooting](TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer).
 
 **"could not build the GPU path"**
 Use acidanthera's [gfxutil](https://github.com/acidanthera/gfxutil/releases): run `./gfxutil` and look for the line with `1002:1506`. The text after `=` is the path. Then run `bash install-610m.sh --gpu-path 'PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)'`, using yours.
@@ -123,7 +129,16 @@ The installer uses 2048 MB, the Lenovo 82X5 BIOS value. If your BIOS reserves an
 List partitions with `diskutil list`, find the `EFI` partition of the disk with OpenCore and pass it: `--efi disk0s1`.
 
 **macOS is not 15.8.1**
-The driver adapts Apple binaries measured on 15.8.1. Its hooks resolve on 15.8.3 (24H241), where acceleration is being validated. On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
+The driver adapts Apple binaries measured on 15.8.1 (24H32). On the same Lenovo 82X5 it runs Metal and the GPU-composited desktop on 15.8.5 (24H350), and it has run on 15.8.3 (24H241) and 15.8.4 (24H326). On another version it may not boot. The installer warns but lets you continue; the way back is the same as [If it does not boot](#if-it-does-not-boot).
+
+**`check-610m.sh` says "macOS does not report Metal support" and the desktop is accelerated**
+This is the check of releases up to `v0044`, not the driver. It looked for the line `Metal Support:` in `system_profiler`, and macOS 15.8.5 writes `Metal: Supported`. The text of that line changes between macOS versions. From `v0045` on, the check reads the name of the Metal driver the accelerator declares in its own registry entry, which does not go through the text of `system_profiler`, and fails when `system_profiler` reports Metal as not supported:
+
+```bash
+ioreg -r -c IOAccelerator -d 1 -w0 | grep '"MetalPluginName" = '
+```
+
+With the driver up it shows `"MetalPluginName" = "AMDRadeonX6000MTLDriver"`, the Metal driver the accelerator declares.
 
 ---
 

@@ -3,13 +3,17 @@
 
 # Hackintosh Radeon 610M — macOS Sequoia
 
-**Metal 3D & GPU-Composited Display Acceleration on AMD Radeon 610M (Mendocino) under macOS Sequoia 15.8.1**
+**Metal 3D & GPU-Composited Display Acceleration on AMD Radeon 610M (Mendocino) under macOS Sequoia 15.8.1 and 15.8.5**
 
-[![macOS Sequoia 15.8.1](https://img.shields.io/badge/macOS-Sequoia%2015.8.1-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
+[![macOS Sequoia 15.8.1 and 15.8.5](https://img.shields.io/badge/macOS-Sequoia%2015.8.1%20%C2%B7%2015.8.5-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![GPU AMD Radeon 610M](https://img.shields.io/badge/GPU-AMD%20Radeon%20610M%20(1002%3A1506)-ED1C24?style=flat-square&logo=amd&logoColor=white)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![Architecture RDNA 2 GC 10.3.7](https://img.shields.io/badge/Arch-RDNA%202%20%C2%B7%20GC%2010.3.7%20%C2%B7%202%20CUs-ED1C24?style=flat-square)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![Acceleration Metal 3D + WindowServer](https://img.shields.io/badge/Accel-Metal%203D%20%2B%20WindowServer-2ea043?style=flat-square)](https://github.com/RLuf/hackintosh-radeon-610m-sequoia)
 [![License GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-0969da?style=flat-square)](LICENSE)
+
+**Homologated by Roger Luft, author of the Radeon 610M port, on the Lenovo IdeaPad 1 82X5: macOS Sequoia 15.8.1 (24H32) and 15.8.5 (24H350).**
+
+**macOS Tahoe 26: in testing, awaiting a stable release.**
 
 
 
@@ -38,7 +42,9 @@ This project applies a **51-patch series** on top of **RembrandtGfx** (a [Lilu](
 
 ## Installation
 
-To use the driver on a macOS Sequoia 15.8.1 that already boots through OpenCore: **[step-by-step guide](docs/INSTALL.md)**. An installer detects the GPU, builds the video BIOS, copies the kext, edits `config.plist` and keeps a backup of the EFI:
+**No macOS on the computer yet?** Start with [**fzmacinstall**](https://github.com/RLuf/fzmacinstall): from Linux, it prepares a disk with Apple's recovery and an OpenCore EFI generated for your hardware. With macOS Sequoia installed, come back here for the graphics driver.
+
+To use the driver on a macOS Sequoia that already boots through OpenCore: **[step-by-step guide](docs/INSTALL.md)**. The driver was developed on 15.8.1 (24H32); on the same Lenovo 82X5 it runs Metal and the GPU-composited desktop on 15.8.5 (24H350), and it has run on 15.8.3 (24H241) and 15.8.4 (24H326). An installer detects the GPU, builds the video BIOS, copies the kext, edits `config.plist` and keeps a backup of the EFI:
 
 ```bash
 cd installer
@@ -49,6 +55,23 @@ bash install-610m.sh --power --apply   # also install the CPU power module (Ryze
 ```
 
 From `v0044` the package also carries `MendocinoPowerManagement.kext` (CPU idle C1/C2 for the Ryzen 5 7520U, by HarveyYasuo, GPL-2.0), installed only with `--power`.
+
+---
+
+## Hackintosh Troubleshooting
+
+Problems seen while installing macOS Sequoia on the reference machine, and what to do:
+
+| Symptom | What to do |
+|---|---|
+| **`PKDownloadError error 8`** during the macOS installer countdown | Start the installation again and do not touch the mouse, trackpad or keyboard until it restarts. The time shown is very imprecise. [Details](docs/TROUBLESHOOTING.md#pkdownloaderror-error-8-while-installing-macos) |
+| **macOS installer freezes** after the first 5 to 10 lines of its first boot | Wait: the boot continues by itself. Possible cause: the search for USB devices. [Details](docs/TROUBLESHOOTING.md#macos-installer-freezes-after-the-first-lines-of-the-first-boot) |
+| **Apple Account screen** in the setup after the installation | Skip it, without signing in or creating an account: **Set Up Later**, then **Skip**. [Details](docs/TROUBLESHOOTING.md#skip-the-apple-account-during-the-macos-setup) |
+| **White desktop background** after the installation finishes | The animated wallpaper needs graphics acceleration: install the [Radeon 610M driver](docs/INSTALL.md). [Details](docs/TROUBLESHOOTING.md#white-desktop-background-after-installing-macos-sequoia) |
+| **`VFCT table: NOT published by macOS`** when the driver installer runs | Copy the table from Linux on the same computer (`/sys/firmware/acpi/tables/VFCT`) and pass it with `--vfct`. Each computer needs its own. [Details](docs/TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer) |
+| The graphics driver installer stops, or macOS does not boot after it | [Common problems](docs/INSTALL.md#common-problems) and [If it does not boot](docs/INSTALL.md#if-it-does-not-boot) |
+
+Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**. The driver installation command by command, with the way back: **[Installing the driver by hand](docs/MANUAL-INSTALL.md)**.
 
 ---
 
@@ -139,6 +162,8 @@ OpenCore (EFI/OC)
 | Path | Contents |
 |---|---|
 | [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`); options in [`installer/README.md`](installer/README.md) |
+| [`docs/MANUAL-INSTALL.md`](docs/MANUAL-INSTALL.md) | The driver installation command by command, with the second copy of the EFI and the way back through Linux |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Hackintosh troubleshooting: problems during the macOS Sequoia installation and what to do |
 | [`docs/porte-610m/`](docs/porte-610m/) | The port: patch series, build and lab scripts, research tools and generated tables, with an index in [`docs/porte-610m/README.md`](docs/porte-610m/README.md) |
 | [`docs/porte-610m/patches/`](docs/porte-610m/patches/) | All 52 patches in the series, applicable via `git am` onto upstream `87a01b5`; [index](docs/porte-610m/patches/README.md) with date, subject and kext label of each |
 | [`docs/porte-610m/setup/build-mac.sh`](docs/porte-610m/setup/build-mac.sh) | Builds the kext natively on macOS 15.8.1 |
@@ -173,3 +198,7 @@ Copyright (C) 2026 Roger Luft. Licensed under the [GPL-2.0](LICENSE): copies, fo
 
 - [**RLuf/fzmacinstall**](https://github.com/RLuf/fzmacinstall): installer that prepares a disk with Apple's recovery and an OpenCore EFI generated for the target hardware; it installed macOS on the machine this port was developed on.
 - [**RLuf/fzmacscript**](https://github.com/RLuf/fzmacscript): legacy Mac OS X 10.6 on Proxmox VE virtual machines.
+
+---
+
+RECOMMENDATION: To make research, lookups and fast switching between models, programs and agents easier — try building incredible automations with proactive, reactive agents — I use and recommend, as an extension developer and contributor, RAYCAST for Windows/Mac: https://raycast.com/?via=rlufree

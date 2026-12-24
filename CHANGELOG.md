@@ -16,6 +16,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Shared/CppcAutomaticPolicy.h`: the automatic policy checks that `CPPC_CAP1` is ordered (lowest <= nonlinear <= nominal <= highest) and that an enabled request carries those same bounds, in place of the 7520U values `0xa66a2a10` and `0x10a6`.
 - Thanks to @curlee22 for the report and the analysis on the Ryzen 3 7320U.
 
+### VFCT table in the troubleshooting guide and installation by hand (2026-12-23)
+
+The video driver is unchanged.
+
+- `docs/TROUBLESHOOTING.md` and the README table: `VFCT table: NOT published by macOS` in the driver installer, seen on macOS 15.8.5 (24H350) with v0044 on the Lenovo 82X5. The table is copied from Linux on the same computer and passed with `--vfct`; each computer needs its own.
+- New `docs/MANUAL-INSTALL.md`: the installation command by command, as run on the reference machine: `diskutil list internal` to find the EFI partition, rehearsal, `--apply`, second copy of the EFI on a FAT32/exFAT volume, restart, `check-610m.sh`, and the way back through the rescue USB stick or Linux.
+
+## [v0045] - 2026-12-23
+
+### Version 0045: post-boot check reads the Metal driver from the registry
+
+The video driver is unchanged (kext log label still `0043`).
+
+- `installer/check-610m.sh`: the Metal check reads `MetalPluginName`, the Metal driver the accelerator declares in its own registry entry (`AMDRadeonX6000MTLDriver`; the same key inside dictionaries of other entries is not taken), read without going through the text of `system_profiler`. `system_profiler` is the second source, read in both forms of its line, `Metal Support: Metal 3` and `Metal: Supported`, and a line that reports Metal as not supported fails the check. Up to `v0044` the check looked only for `Metal Support:` and failed on macOS 15.8.5, which writes `Metal: Supported`, with the desktop accelerated.
+- The driver log line of the check says the label is the video driver's.
+- macOS 15.8.5 (24H350) measured with release `v0044` on the Lenovo 82X5: stage 3 preflight passed, 46592-byte ROM on the device, Metal command buffer completed. `README.md` and `docs/INSTALL.md` name the macOS versions the driver has run on.
+- `docs/INSTALL.md`, Common problems: the false Metal failure of the check up to `v0044`.
+
 ### Repository documentation: a README in every folder (2026-12-17)
 
 The video driver is unchanged (kext log label still `0043`).
@@ -27,6 +45,12 @@ The video driver is unchanged (kext log label still `0043`).
 - `docs/porte-610m/setup/build-marcos.sh`: the check of patches `0001` to `0003` goes by number; it still named the files as they were before 2026-12-13.
 - `AGENTS.md`: this repository is the reference; one branch per release version (`release/vNNNN`), with `main` changing only by pull request; a `README.md` per folder; inconsistent information corrected when found. The line asking for reviews from Jules, GitHub Copilot and Gemini Code Assist is gone.
 - `.gitignore`: comment in English.
+
+### Hackintosh troubleshooting guide (2026-12-22)
+
+- New `docs/TROUBLESHOOTING.md`, on the installation of macOS Sequoia itself: `PKDownloadError error 8`, which appeared when the computer was touched during the installer countdown, and the long freeze after the first 5 to 10 lines of the installer's first boot, with what to do in each case; how to skip the Apple Account in the setup after the installation; and the white desktop background before the driver is installed, because the animated wallpaper needs graphics acceleration.
+- `README.md`: Hackintosh Troubleshooting section with all of them, linked to the guide. `docs/README.md`, `docs/INSTALL.md` and `AGENTS.md` point to it.
+- `README.md` (Installation) and `docs/INSTALL.md`: link to `RLuf/fzmacinstall` for computers without macOS yet; until now the link was only under Related Repositories.
 
 ## [v0044] - 2026-12-14
 
