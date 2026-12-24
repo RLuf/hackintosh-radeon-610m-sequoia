@@ -56,6 +56,8 @@ bash install-610m.sh --power --apply   # also install the CPU power module (Ryze
 
 From `v0044` the package also carries `MendocinoPowerManagement.kext` (CPU idle C1/C2 for the Ryzen 5 7520U, by HarveyYasuo, GPL-2.0), installed only with `--power`.
 
+From `v0052` the release number is the number of the last patch in the series. Two features are optional and off by default, each turned on by one boot-arg: `-rmbvcn` (`v0053`, hardware video, VCN) and `-rmbvblsync` (`v0054`, display tick on the panel's vertical blank, measured at 60.00 ticks per second on the reference machine). See [Optional features](docs/INSTALL.md#optional-features).
+
 ---
 
 ## Hackintosh Troubleshooting
@@ -69,6 +71,8 @@ Problems seen while installing macOS Sequoia on the reference machine, and what 
 | **Apple Account screen** in the setup after the installation | Skip it, without signing in or creating an account: **Set Up Later**, then **Skip**. [Details](docs/TROUBLESHOOTING.md#skip-the-apple-account-during-the-macos-setup) |
 | **White desktop background** after the installation finishes | The animated wallpaper needs graphics acceleration: install the [Radeon 610M driver](docs/INSTALL.md). [Details](docs/TROUBLESHOOTING.md#white-desktop-background-after-installing-macos-sequoia) |
 | **`VFCT table: NOT published by macOS`** when the driver installer runs | Copy the table from Linux on the same computer (`/sys/firmware/acpi/tables/VFCT`) and pass it with `--vfct`. Each computer needs its own. [Details](docs/TROUBLESHOOTING.md#vfct-table-not-published-by-macos-in-the-driver-installer) |
+| **OpenCore menu waits for a key forever** at every boot | Set `Misc` > `Boot` > `Timeout` to `5` in `config.plist`; with `0` the menu has no countdown. [Details](docs/TROUBLESHOOTING.md#opencore-menu-waits-for-a-key-forever) |
+| **A game using OpenGL freezes the screen** (seen with SuperTuxKart) | Run the game with its Metal renderer, which runs. [Details](docs/TROUBLESHOOTING.md#a-game-using-opengl-freezes-the-screen) |
 | The graphics driver installer stops, or macOS does not boot after it | [Common problems](docs/INSTALL.md#common-problems) and [If it does not boot](docs/INSTALL.md#if-it-does-not-boot) |
 
 Full guide: **[Hackintosh troubleshooting](docs/TROUBLESHOOTING.md)**. The driver installation command by command, with the way back: **[Installing the driver by hand](docs/MANUAL-INSTALL.md)**.

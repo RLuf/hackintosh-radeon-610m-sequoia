@@ -17,6 +17,12 @@ Optional, off by default. Without `-rmbvblsync` in the boot-args the video drive
 - A model of the wait over 600 s of simulated time gives 60.000 ticks per second with every tick on the blank, against 61.5 with the timer.
 - New `docs/porte-610m/setup/test-vblsync.sh`: one command that builds the kext, copies the `EFI` folder twice (home folder and `CATREC`), compares the copies, swaps `RembrandtGfx.kext` and adds `-rmbvblsync` to the boot-args, leaving every other key of `config.plist` as it is; `--check` reads the tick rate of the current boot from the driver log (61.79 ticks per second on the log of 2026-12-23); `--undo` restores the copy.
 
+### Documentation for v0052 to v0054 (2026-12-24)
+
+- `docs/INSTALL.md`: new section "Optional features", with the boot-args `-rmbvcn` and `-rmbvblsync`, what each does, its log line and the way back.
+- `docs/TROUBLESHOOTING.md` and the README table: the OpenCore menu that waits for a key with `Misc` > `Boot` > `Timeout` at `0`, and a game on OpenGL that freezes the screen while its Metal renderer runs (SuperTuxKart), both seen on the Lenovo 82X5.
+- `README.md`: release numbering from `v0052` and the two optional boot-args.
+
 ## [v0053] - 2026-12-24
 
 ### Hardware video (VCN) behind the boot-arg `-rmbvcn` (2026-12-24)

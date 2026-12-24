@@ -10,6 +10,8 @@ What to do when the macOS Sequoia installation, started from Apple's recovery th
 | [Apple Account screen](#skip-the-apple-account-during-the-macos-setup) in the setup after the installation | Skip it: **Set Up Later**, then **Skip** |
 | [White desktop background](#white-desktop-background-after-installing-macos-sequoia) after the installation finishes | Install the [Radeon 610M driver](INSTALL.md): the animated wallpaper needs graphics acceleration |
 | [`VFCT table: NOT published by macOS`](#vfct-table-not-published-by-macos-in-the-driver-installer) when the driver installer runs | Copy the table from Linux on the same computer and pass it with `--vfct` |
+| [OpenCore menu waits for a key forever](#opencore-menu-waits-for-a-key-forever) at every boot | Set `Misc` > `Boot` > `Timeout` to `5` in `config.plist` |
+| [A game using OpenGL freezes the screen](#a-game-using-opengl-freezes-the-screen) | Run the game with its Metal renderer |
 
 For problems with the graphics driver and its installer, see [Common problems](INSTALL.md#common-problems) in the installation guide.
 
@@ -117,3 +119,27 @@ The whole installation, command by command, is in [Installing the driver by hand
 Did you hit something else? Open an [issue](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues) with the computer model, the macOS version and a photo of the last lines on the screen.
 
 Radeon 610M macOS port by **Roger Luft** ([@RLuf](https://github.com/RLuf)) · [GPL-2.0](../LICENSE) · credits and origins in [CREDITS.md](../CREDITS.md)
+
+---
+
+## OpenCore menu waits for a key forever
+
+**Symptom.** At every boot the OpenCore menu stays on the screen until a key is pressed, so the computer never starts macOS by itself, for example after a restart asked from Terminal.
+
+**Cause.** `Misc` > `Boot` > `Timeout` is `0` in `EFI/OC/config.plist`. With `0` the menu has no countdown. Measured on the reference machine: with `0` the menu waited for a key; with `5` it started the default entry by itself after 5 seconds.
+
+**What to do.** Set the timeout to 5 seconds, with the EFI partition mounted (replace `EFI` with the name your EFI partition has under `/Volumes`):
+
+```bash
+sudo plutil -replace Misc.Boot.Timeout -integer 5 /Volumes/EFI/EFI/OC/config.plist
+```
+
+---
+
+## A game using OpenGL freezes the screen
+
+**Symptom.** With the Radeon 610M driver up, a game that draws with OpenGL stops the screen. Seen on the reference machine with SuperTuxKart on its OpenGL renderer.
+
+**What was measured.** The same game on its Metal renderer runs. The macOS desktop, the animated wallpapers and Chess (OpenGL) run with the driver.
+
+**What to do.** Choose the Metal renderer in the game's video settings or launcher when it has one. If the screen is stopped, restart the computer; the driver needs no reinstall.
