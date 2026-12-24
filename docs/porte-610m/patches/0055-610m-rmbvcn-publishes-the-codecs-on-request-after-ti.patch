@@ -1,0 +1,414 @@
+From 7d49ad14f9a52bb3cc834e24599ade713f8dd6fb Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 03:47:30 +0000
+Subject: [PATCH] 610m: -rmbvcn publishes the codecs on request, after timed
+ checks
+
+With -rmbvcn the hardware codec properties of the accelerator (IOGVACodec,
+IOGVAHEVCDecode, IOGVAHEVCEncode, the three capability dictionaries,
+IOVARendererID, IODVDBundleName) stay hidden from VideoToolbox, as without
+the argument. They are put back on request, NVRAM rmb-vcn set after the boot
+or the boot-arg -rmbvcnshow, and only while every step of the bring-up
+answered in this boot:
+
+- AmdTtlServices::getFirmware handed the embedded VCN image to HWLibs;
+- AMDMMHub_2_1_1::fillVMRegisters moved its 214 registers to MMHUB 2.3;
+- the PMFW answered 1 to PowerUpVcn and to PowerUpJpeg;
+- MMHUB 2.3 answers a CPU TLB flush on INVALIDATE_ENG17 within 100 ms
+  (the request Linux sends in gmc_v10_0_flush_vm_hub). The accelerator's
+  page-table jobs wait for the same acknowledge through SDMA0 POLL_REGMEM,
+  which has no time limit;
+- no wait on _engine_vcn_fw_loaded returned non-zero. On 2026-11-26 that
+  wait ran out its 1000 ms (ret 4) and SDMA0 completed nothing after it.
+  A failed wait hides the properties again for the rest of the boot.
+
+An rmb-vcn variable that is already in the NVRAM when the boot starts is
+ignored for the whole boot, like rmb-irq: after a hang or a panic the next
+boot comes up with the codecs hidden.
+
+Without -rmbvcn nothing changes.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/display.cpp    |  43 +++++++--
+ src/RembrandtGfx/kern_start.cpp |   2 +
+ src/RembrandtGfx/mmio.cpp       |   9 +-
+ src/RembrandtGfx/rmb.hpp        |   8 ++
+ src/RembrandtGfx/smu.cpp        |   1 +
+ src/RembrandtGfx/vcn.cpp        | 149 +++++++++++++++++++++++++++++++-
+ 6 files changed, 202 insertions(+), 10 deletions(-)
+
+diff --git a/src/RembrandtGfx/display.cpp b/src/RembrandtGfx/display.cpp
+index b8297f1..799ece9 100644
+--- a/src/RembrandtGfx/display.cpp
++++ b/src/RembrandtGfx/display.cpp
+@@ -2644,12 +2644,18 @@ bool isVideoKey(const char *k) {
+ 	       !strcmp(k, "IODVDBundleName");
+ }
+ 
++OSDictionary *gVideoProps;  // patch 0055: what stripVideoProps took off, kept to be put back
++
+ unsigned stripVideoProps(IORegistryEntry *accel) {
+ 	unsigned n = 0;
+ 	auto props = accel->dictionaryWithProperties();
+ 	auto iter = props ? OSCollectionIterator::withCollection(props) : nullptr;
+ 	while (auto key = iter ? OSDynamicCast(OSSymbol, iter->getNextObject()) : nullptr) {
+ 		if (isVideoKey(key->getCStringNoCopy())) {
++			if (!gVideoProps)
++				gVideoProps = OSDictionary::withCapacity(8);
++			if (auto value = gVideoProps ? props->getObject(key) : nullptr)
++				gVideoProps->setObject(key, value);
+ 			accel->removeProperty(key);
+ 			n++;
+ 		}
+@@ -2659,6 +2665,18 @@ unsigned stripVideoProps(IORegistryEntry *accel) {
+ 	return n;
+ }
+ 
++// Patch 0055: the properties back on the accelerator, as its personality had them.
++unsigned restoreVideoProps(IORegistryEntry *accel) {
++	unsigned n = 0;
++	auto iter = gVideoProps ? OSCollectionIterator::withCollection(gVideoProps) : nullptr;
++	while (auto key = iter ? OSDynamicCast(OSSymbol, iter->getNextObject()) : nullptr) {
++		if (auto value = gVideoProps->getObject(key))
++			n += accel->setProperty(key, value);
++	}
++	OSSafeReleaseNULL(iter);
++	return n;
++}
++
+ void noVideoEngine(void *, wait_result_t) {
+ 	constexpr uint64_t Timeout = 120ULL * 1000 * 1000 * 1000;
+ 	auto matching = IOService::serviceMatching("AMDRadeonX6000_AMDNavi23GraphicsAccelerator");
+@@ -2672,8 +2690,22 @@ void noVideoEngine(void *, wait_result_t) {
+ 	// The driver may publish more at runtime (engine powerUp); keep them off for the whole boot
+ 	// (patch 0028c: the hang of 26/11 00:23 came at 4 min 08 s, after the old 3 min window):
+ 	// every second for 3 min, then every 5 s.
++	// Patch 0055: with -rmbvcn the properties go back only while they are asked for (vcnShowWanted)
++	// and every check of vcn.cpp passes (vcnMayShow); the moment one stops passing they are hidden
++	// again. Without -rmbvcn nothing below changes.
++	bool shown = false;
+ 	for (int i = 0;; i++) {
+-		IOSleep(i < 180 ? 1000 : 5000);
++		IOSleep(rmbVcn() || i < 180 ? 1000 : 5000);
++		if (rmbVcn() && vcnShowWanted() && vcnMayShow()) {
++			if (!shown)
++				LOG("vcn: %u hardware video properties published at +%d s: VideoToolbox sees the hardware codecs",
++				    restoreVideoProps(accel), i + 1);
++			shown = true;
++			continue;
++		}
++		if (shown)
++			LOG("vcn: hardware video properties hidden again at +%d s", i + 1);
++		shown = false;
+ 		if (auto n = stripVideoProps(accel))
+ 			LOG("novcn: hid %u more video properties at +%d s", n, i + 1);
+ 	}
+@@ -4196,13 +4228,12 @@ void displayRouteGopFb(KernelPatcher &patcher, size_t index, mach_vm_address_t a
+ 	// (1 s timeout) while VTDecoderXPCService decoded video, then VMPT/SDMA0 never completed
+ 	// (POLL_REGMEM) and watchdogd panicked. The upstream guard (noVideoEngine, VideoToolbox in
+ 	// software) only ran on the full display path; run it here too (`-rmbvcn` keeps hardware video).
+-	if (!checkKernelArgument("-rmbvcn")) {
++	{  // patch 0055: also with -rmbvcn; vcn.cpp decides when the properties go back
+ 		thread_t vt;
+ 		if (kernel_thread_start(noVideoEngine, nullptr, &vt) == KERN_SUCCESS)
+ 			thread_deallocate(vt);
+-		LOG("gopfb: hardware video hidden from VideoToolbox (noVideoEngine started)");
+-	} else {
+-		LOG("gopfb: -rmbvcn: hardware video properties left in place (VCN firmware, power-up and MMHUB 2.3 table: vcn.cpp)");
++		LOG("gopfb: hardware video hidden from VideoToolbox (noVideoEngine started)%s", rmbVcn() ?
++		    "; -rmbvcn: published on request (NVRAM rmb-vcn or -rmbvcnshow) once the checks of vcn.cpp pass" : "");
+ 	}
+ 	LOG("gopfb: %zu of %zu framebuffer virtuals routed; enableController will %s", routed, arrsize(reqs),
+ 	    gRouted ? "return success once the inherited mode is read" : "keep refusing (not every route is in place)");
+@@ -4367,7 +4398,7 @@ void displayRoute(KernelPatcher &patcher, size_t index, mach_vm_address_t addres
+ 		if (kernel_thread_start(earlyOpen, nullptr, &t) == KERN_SUCCESS)
+ 			thread_deallocate(t);
+ 	}
+-	if (!checkKernelArgument("-rmbvcn")) {
++	{  // patch 0055: also with -rmbvcn
+ 		thread_t t;
+ 		if (kernel_thread_start(noVideoEngine, nullptr, &t) == KERN_SUCCESS)
+ 			thread_deallocate(t);
+diff --git a/src/RembrandtGfx/kern_start.cpp b/src/RembrandtGfx/kern_start.cpp
+index 84a1d22..dee3b18 100644
+--- a/src/RembrandtGfx/kern_start.cpp
++++ b/src/RembrandtGfx/kern_start.cpp
+@@ -1153,6 +1153,7 @@ static uint64_t wrap_cosWaitForFunc(uint64_t self, uint64_t in, uint64_t c, uint
+ 	uint64_t t0 = mach_absolute_time(), ns;
+ 	auto r = reinterpret_cast<Fn6>(org_cosWaitForFunc)(self, in, c, d, e, f);
+ 	absolutetime_to_nanoseconds(mach_absolute_time() - t0, &ns);
++	vcnWaitSeen(cb, tmo, ns / 1000000, r & 0xFFFFFFFF);
+ 	if (ns >= 20000000) {
+ 		LOG("s3 wait: callback +%llx caller +%llx timeout %u ms took %llu ms ret %llx", cb ? cb - gHWLibsBase : 0,
+ 		    caller - gHWLibsBase, tmo, ns / 1000000, r & 0xFFFFFFFF);
+@@ -1605,6 +1606,7 @@ static void processHWLibs(KernelPatcher &patcher, size_t index, mach_vm_address_
+ 				LOG("failed to route %s (err %d)", r.symbol, patcher.getError());
+ 			patcher.clearError();
+ 		}
++		vcnNoteWaitHook(org_cosWaitForFunc != 0);
+ 		LOG("stage 3: %u of 9 stage-3 hooks installed (3 measurement, 6 fixes: asd load, asd unload, cam, golden, gart clean, utcl2 harvest)", routed);
+ 		LOG("stage 3: ttl_hw_init runs only if the preflight passes; wake POST hooks not installed");
+ 	}
+diff --git a/src/RembrandtGfx/mmio.cpp b/src/RembrandtGfx/mmio.cpp
+index f697a86..42b76e1 100644
+--- a/src/RembrandtGfx/mmio.cpp
++++ b/src/RembrandtGfx/mmio.cpp
+@@ -84,8 +84,15 @@ static bool gopFlipMayWrite(uint32_t reg) {
+ 	return gGopFlipWrites && rmbStage() == 3 && rmbStage3Armed() && (reg == 0x3aca || reg == 0x3acb || reg == 0x3aa6 || reg == 0x3aa7);  // + HUBP0 ADDR/TILING_CONFIG (0040)
+ }
+ 
++// Patch 0055 (vcn.cpp self-test): MMHUB 2.3 MMVM_INVALIDATE_ENG17_REQ (0x1A000 + 0xa89), the engine
++// Linux keeps for CPU flushes (gmc_v10_0_flush_vm_hub). Only while the self-test runs.
++bool gVcnSelfTestWrite;
++static bool vcnMayWrite(uint32_t reg) {
++	return gVcnSelfTestWrite && reg == 0x1A000 + 0xa89;
++}
++
+ void mmioWrite(uint32_t reg, uint32_t value) {
+-	if (rmbProbe() && !stage2MayWrite(reg, value) && !stage3MayWrite(reg) && !gopFlipMayWrite(reg)) {  // stages 1-3: only what the stage lists
++	if (rmbProbe() && !stage2MayWrite(reg, value) && !stage3MayWrite(reg) && !gopFlipMayWrite(reg) && !vcnMayWrite(reg)) {  // stages 1-3: only what the stage lists
+ 		static uint32_t dropped;
+ 		if (dropped++ < 40)
+ 			LOG("mmio: stage %u dropped write %x = %x (#%u)", rmbStage(), reg, value, dropped);
+diff --git a/src/RembrandtGfx/rmb.hpp b/src/RembrandtGfx/rmb.hpp
+index 269a50f..f3bfe4c 100644
+--- a/src/RembrandtGfx/rmb.hpp
++++ b/src/RembrandtGfx/rmb.hpp
+@@ -187,6 +187,14 @@ void firmwareRoute(KernelPatcher &patcher, size_t index, mach_vm_address_t addre
+ bool rmbVcn();
+ void vcnRouteHWLibs(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
+ void vcnRouteAccel(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
++// Patch 0055: with -rmbvcn the codecs stay hidden from VideoToolbox until they are asked for at run
++// time (NVRAM rmb-vcn, set after boot) or at boot (-rmbvcnshow), and only while every check passes.
++void vcnNotePowerUp(uint32_t respVcn, uint32_t respJpeg);  // smu.cpp: PMFW answers to PowerUpVcn / PowerUpJpeg
++void vcnNoteWaitHook(bool routed);  // kern_start.cpp: AmdTtlServices::cosWaitForFunc is routed (stage 3)
++void vcnWaitSeen(uint64_t callback, uint32_t timeoutMs, uint64_t tookMs, uint64_t ret);  // every HWLibs wait (kern_start.cpp)
++bool vcnShowWanted();  // the request is there and was not there when the boot started
++bool vcnMayShow();     // every check passed and nothing gave up since; logs the reason once when it turns false
++extern bool gVcnSelfTestWrite;  // mmio.cpp: lets the one MMHUB write of the self-test through at stages 1-3
+ 
+ // VRAM probes (framebuffer memory size, accelerator AMDHWMemory).
+ void probeRouteFramebuffer(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size);
+diff --git a/src/RembrandtGfx/smu.cpp b/src/RembrandtGfx/smu.cpp
+index a2433a6..e7d8ab0 100644
+--- a/src/RembrandtGfx/smu.cpp
++++ b/src/RembrandtGfx/smu.cpp
+@@ -195,6 +195,7 @@ uint64_t smuHwInit(uint64_t handle, uint64_t in, uint64_t out, uint64_t, uint64_
+ 		uint32_t feat = 0, vcn = 0, jpeg = 0;
+ 		uint32_t rf = sendMsg(PPSMC_MSG_GetEnabledSmuFeatures, feat);
+ 		uint32_t rv = sendMsg(PPSMC_MSG_PowerUpVcn, vcn), rj = sendMsg(PPSMC_MSG_PowerUpJpeg, jpeg);
++		vcnNotePowerUp(rv, rj);
+ 		LOG("vcn: smu_hw_init: GetEnabledSmuFeatures resp %u mask %08x (VCN_DPM bit 11 %s); PowerUpVcn resp %u, PowerUpJpeg resp %u",
+ 		    rf, feat, rf == 1 && (feat & (1u << 11)) ? "on" : "off", rv, rj);
+ 	}
+diff --git a/src/RembrandtGfx/vcn.cpp b/src/RembrandtGfx/vcn.cpp
+index 95ac61b..c13068d 100644
+--- a/src/RembrandtGfx/vcn.cpp
++++ b/src/RembrandtGfx/vcn.cpp
+@@ -30,12 +30,20 @@
+ //      image (the payload Linux hands to the PSP: the file from ucode_array_offset_bytes on).
+ //   2. AMDMMHub_2_1_1::fillVMRegisters: every register of the table is moved to its MMHUB 2.3 place.
+ //   3. smu.cpp sends PowerUpVcn and PowerUpJpeg in smu_hw_init.
+-//   4. display.cpp leaves the IOGVA* properties in place (it already did with -rmbvcn).
++//   4. Patch 0055: the codec properties (IOGVA*, IOVARendererID, IODVDBundleName; 8 in the Navi 23
++//      personality) stay hidden as without -rmbvcn. display.cpp puts them back on request (NVRAM
++//      rmb-vcn set after the boot, or -rmbvcnshow) while vcnMayShow() holds: firmware handed over,
++//      214 MMHUB registers moved, PMFW answered 1 to both power-ups, MMHUB answers a CPU flush within
++//      100 ms, and no _engine_vcn_fw_loaded wait failed.
+ //
+ 
+ #include "rmb.hpp"
+ #include "fw.hpp"
+ #include <IOKit/IOLib.h>
++#include <IOKit/IODeviceTreeSupport.h>
++#include <IOKit/IORegistryEntry.h>
++#include <libkern/c++/OSData.h>
++#include <libkern/c++/OSString.h>
+ 
+ namespace {
+ 
+@@ -51,6 +59,12 @@ struct TtlFwInfo {
+ 	uint32_t size;
+ };
+ 
++// Patch 0055: what each step of the bring-up answered in this boot.
++bool gFwRouted, gFwServed, gHubRouted, gPowerSeen, gGaveUp, gWaitHooked;
++uint32_t gHubMoved, gHubKept, gPowerVcn, gPowerJpeg, gFwWaits;
++int gSelfTest = -1;           // -1 not run, 0 failed, 1 passed
++uint64_t gFwLoadedCallback;   // HWLibs _engine_vcn_fw_loaded: the callback of the 1 s wait of 2026-11-26
++
+ mach_vm_address_t orgGetFirmware;
+ uint64_t wrapGetFirmware(void *self, const char *name, TtlFwInfo *info) {
+ 	if (name && info && !strcmp(name, VcnFwName)) {
+@@ -62,6 +76,7 @@ uint64_t wrapGetFirmware(void *self, const char *name, TtlFwInfo *info) {
+ 		}
+ 		lilu_os_memcpy(info->buf, fw_apu_vcn, n);
+ 		info->size = n;
++		gFwServed = true;
+ 		LOG("vcn: getFirmware(%s): served the embedded image, %#x bytes (capacity %#x)", name, n, info->cap);
+ 		return 1;
+ 	}
+@@ -126,14 +141,138 @@ uint64_t wrapMmHubFill(void *self, uint32_t *regs) {
+ 			firstKept = regs[i];
+ 		}
+ 	}
++	gHubMoved = moved;
++	gHubKept = kept;
+ 	LOG("vcn: MMHUB table: Apple's base %x with MMHUB 2.0 offsets -> base %x with MMHUB 2.3 offsets, %u registers moved, "
+ 	    "%u kept (first %x); L2_CNTL %x CONTEXT0_CNTL %x ENG0 REQ %x ACK %x CONTEXT0 PT base %x",
+ 	    base, MmHub23Base, moved, kept, firstKept, regs[1], regs[12], regs[0x1f0 / 4], regs[0x1f4 / 4], regs[13]);
+ 	return r;
+ }
+ 
++// MMHUB 2.3 answers a TLB flush requested by the CPU: the question the accelerator's page-table jobs
++// put to it through SDMA0 (POLL_REGMEM on INVALIDATE_ENGn_ACK, no end if the hub does not answer),
++// asked here with a 100 ms limit. Engine 17 and the request word are the ones Linux uses for its own
++// CPU flushes (gmc_v10_0_flush_vm_hub, mmhub_v2_3_get_invalidate_req: VMID 0, flush type 0, L1 PTEs
++// and L2 PTE/PDE0/PDE1/PDE2). Also reads the VCN power registers (vcn_3_0_0_offset.h, VCN segment 1
++// at 0x7E00 on this chip), for the log.
++bool selfTest() {
++	constexpr uint32_t Hub = MmHub23Base, Req = Hub + 0xa89, Ack = Hub + 0xa8a, Vcn = 0x7E00, Word = 0x00f80001;
++	uint32_t l2 = mmioRead(Hub + 0x700), ctx0 = mmioRead(Hub + 0x740), ackBefore = mmioRead(Ack);
++	gVcnSelfTestWrite = true;
++	mmioWrite(Req, Word);
++	gVcnSelfTestWrite = false;
++	uint32_t back = mmioRead(Req), ack = 0, us = 0;
++	for (; us < 100000; us += 10) {
++		ack = mmioRead(Ack);
++		if (ack != 0xFFFFFFFF && (ack & 1))
++			break;
++		IODelay(10);
++	}
++	bool ok = us < 100000 && back == Word && l2 != 0xFFFFFFFF && (l2 & 1);
++	LOG("vcn: self-test: MMHUB 2.3 L2_CNTL %x CONTEXT0_CNTL %x; ENG17 REQ %x written, reads %x; ACK %x before, %x after %u us: %s",
++	    l2, ctx0, Word, back, ackBefore, ack, us, ok ? "the hub answers the flush" : "NO answer within 100 ms");
++	LOG("vcn: self-test: UVD_PGFSM_CONFIG %x PGFSM_STATUS %x POWER_STATUS %x UVD_STATUS %x", mmioRead(Vcn + 0x0),
++	    mmioRead(Vcn + 0x1), mmioRead(Vcn + 0x4), mmioRead(Vcn + 0x80));
++	return ok;
++}
++
++// -1: absent; otherwise the first byte of the NVRAM variable.
++int nvramValue(const char *name) {
++	int r = -1;
++	auto opts = IORegistryEntry::fromPath("/options", gIODTPlane);
++	auto p = opts ? opts->copyProperty(name) : nullptr;
++	if (auto d = OSDynamicCast(OSData, p))
++		r = d->getLength() ? *static_cast<const uint8_t *>(d->getBytesNoCopy()) : 0;
++	else if (auto str = OSDynamicCast(OSString, p))
++		r = static_cast<uint8_t>(str->getChar(0));
++	else if (p)
++		r = 0;
++	OSSafeReleaseNULL(p);
++	OSSafeReleaseNULL(opts);
++	return r;
++}
++
+ }  // namespace
+ 
++void vcnNoteWaitHook(bool routed) {
++	gWaitHooked = routed;
++}
++
++void vcnNotePowerUp(uint32_t respVcn, uint32_t respJpeg) {
++	gPowerSeen = true;
++	gPowerVcn = respVcn;
++	gPowerJpeg = respJpeg;
++}
++
++// Every HWLibs wait passes here. The one that matters is _engine_vcn_fw_loaded: on 2026-11-26 it ran
++// out its 1000 ms (ret 4) and the GPU did not complete another page-table job. A wait that does not
++// return 0 hides the codecs for the rest of the boot, so no other video session reaches the engine.
++void vcnWaitSeen(uint64_t callback, uint32_t timeoutMs, uint64_t tookMs, uint64_t ret) {
++	if (!gFwLoadedCallback || callback != gFwLoadedCallback)
++		return;
++	if (gFwWaits++ < 20)
++		LOG("vcn: firmware-loaded wait #%u: %llu ms of %u ms, ret %llx: %s", gFwWaits, tookMs, timeoutMs, ret,
++		    ret ? "the VCN did NOT report its firmware loaded" : "firmware loaded");
++	if (ret)
++		gGaveUp = true;
++}
++
++// The request to publish the codecs: boot-arg -rmbvcnshow, or NVRAM rmb-vcn set after the boot
++// (sudo nvram rmb-vcn=1; sudo nvram -d rmb-vcn takes the request back). A variable that is already
++// there when the boot starts is ignored for the whole boot, like rmb-irq: after a hang the next boot
++// comes up with the codecs hidden by itself.
++bool vcnShowWanted() {
++	static int atBoot = -2;  // -2 not looked yet, -1 absent, 0 present at boot (ignored), 1 no /options
++	static bool arg, said;
++	if (atBoot == -2) {
++		arg = checkKernelArgument("-rmbvcnshow");
++		auto opts = IORegistryEntry::fromPath("/options", gIODTPlane);
++		atBoot = !opts ? 1 : nvramValue("rmb-vcn") >= 0 ? 0 : -1;
++		OSSafeReleaseNULL(opts);
++		LOG("vcn: codecs hidden; publish request: %s%s", arg ? "-rmbvcnshow (boot-arg); " : "",
++		    atBoot == 1 ? "/options not published, NVRAM rmb-vcn not read in this boot" :
++		    atBoot == 0 ? "NVRAM rmb-vcn already present at boot: ignored for this whole boot (sudo nvram -d rmb-vcn)" :
++		                  "NVRAM rmb-vcn (sudo nvram rmb-vcn=1) is read every second");
++	}
++	bool want = arg || (atBoot == -1 && nvramValue("rmb-vcn") >= 0);
++	if (want != said)
++		LOG("vcn: publish request %s", want ? "received" : "taken back");
++	said = want;
++	return want;
++}
++
++// Every step of the bring-up answered as expected in this boot, and nothing gave up since.
++bool vcnMayShow() {
++	const char *why = nullptr;
++	if (gGaveUp)
++		why = "the VCN did not report its firmware loaded (firmware-loaded wait above)";
++	else if (!gFwRouted || !gFwServed)
++		why = "the VCN firmware was not handed to HWLibs";
++	else if (!gFwLoadedCallback || !gWaitHooked)
++		why = "_engine_vcn_fw_loaded or the HWLibs wait hook (rmbstage=3) missing: its wait cannot be watched";
++	else if (!gHubRouted || gHubMoved != 214 || gHubKept)
++		why = "the MMHUB table was not rewritten (214 registers moved, 0 kept)";
++	else if (!gPowerSeen || gPowerVcn != 1 || gPowerJpeg != 1)
++		why = "the PMFW did not answer 1 to PowerUpVcn and PowerUpJpeg";
++	else {
++		if (gSelfTest < 0)
++			gSelfTest = selfTest();
++		if (!gSelfTest)
++			why = "MMHUB 2.3 did not answer the flush of the self-test";
++	}
++	static const char *last = reinterpret_cast<const char *>(1);
++	if (why != last) {
++		if (why)
++			LOG("vcn: codecs stay hidden: %s (firmware routed %d served %d; MMHUB routed %d moved %u kept %u; "
++			    "PowerUpVcn resp %u PowerUpJpeg resp %u; self-test %d)", why, gFwRouted, gFwServed, gHubRouted, gHubMoved,
++			    gHubKept, gPowerVcn, gPowerJpeg, gSelfTest);
++		else
++			LOG("vcn: checks passed: firmware served, MMHUB table 214 registers, PowerUpVcn/PowerUpJpeg resp 1, hub answers the flush");
++		last = why;
++	}
++	return !why;
++}
++
+ bool rmbVcn() {
+ 	static int on = -1;
+ 	if (on < 0)
+@@ -147,8 +286,11 @@ void vcnRouteHWLibs(KernelPatcher &patcher, size_t index, mach_vm_address_t addr
+ 	KernelPatcher::RouteRequest req {"__ZN14AmdTtlServices11getFirmwareEPKcP10_TtlFwInfo", wrapGetFirmware, orgGetFirmware};
+ 	bool ok = patcher.routeMultiple(index, &req, 1, address, size);
+ 	patcher.clearError();
+-	LOG("vcn: -rmbvcn: AmdTtlServices::getFirmware %s; embedded VCN image %#x bytes for %s", ok ? "routed" : "NOT routed",
+-	    FW_SIZE(vcn), VcnFwName);
++	gFwRouted = ok;
++	gFwLoadedCallback = patcher.solveSymbol(index, "_engine_vcn_fw_loaded", address, size);
++	patcher.clearError();
++	LOG("vcn: -rmbvcn: AmdTtlServices::getFirmware %s; embedded VCN image %#x bytes for %s; _engine_vcn_fw_loaded %s",
++	    ok ? "routed" : "NOT routed", FW_SIZE(vcn), VcnFwName, gFwLoadedCallback ? "found, its wait is watched" : "NOT found");
+ }
+ 
+ void vcnRouteAccel(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
+@@ -158,5 +300,6 @@ void vcnRouteAccel(KernelPatcher &patcher, size_t index, mach_vm_address_t addre
+ 	                                 wrapMmHubFill, orgMmHubFill};
+ 	bool ok = patcher.routeMultiple(index, &req, 1, address, size);
+ 	patcher.clearError();
++	gHubRouted = ok;
+ 	LOG("vcn: -rmbvcn: AMDMMHub_2_1_1::fillVMRegisters %s", ok ? "routed" : "NOT routed");
+ }
+-- 
+2.43.0
+

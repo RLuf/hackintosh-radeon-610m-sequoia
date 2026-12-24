@@ -5,6 +5,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0055] - 2026-12-24
+
+### Hardware video (VCN): codecs published on request, test in stages (2026-12-24)
+
+Optional, off by default. Without `-rmbvcn` in the boot-args the video driver behaves as in `v0054` (kext log label still `0043`). With `-rmbvcn`, hardware H.264 and HEVC decode and encode run on the Lenovo 82X5 (macOS 15.8.5): the codecs stay hidden at boot, where `v0053` left them in place, and the kext publishes them with `sudo nvram rmb-vcn=1` once every step of the bring-up has answered. To go back: `sudo nvram -d rmb-vcn` hides the codecs at once; taking `-rmbvcn` out of `boot-args` in `EFI/OC/config.plist` and restarting turns the feature off.
+
+- Patch `0055`: with `-rmbvcn` the eight codec properties of the accelerator (`IOGVACodec`, `IOGVAHEVCDecode`, `IOGVAHEVCEncode`, the three capability dictionaries, `IOVARendererID`, `IODVDBundleName`) stay hidden at boot and are published on request with the machine running: NVRAM `rmb-vcn` written after the boot, read every second, or the boot-arg `-rmbvcnshow`. Publication needs every step of the bring-up answered in that boot: firmware served, `_engine_vcn_fw_loaded` found and its wait observed, 214 MMHUB registers moved, `PowerUpVcn` and `PowerUpJpeg` answered 1, and a self-test in which MMHUB 2.3 acknowledges a flush request (`INVALIDATE_ENG17_REQ`, the CPU path Linux uses) within 100 ms. Each `_engine_vcn_fw_loaded` wait is logged with its duration and return; a non-zero return hides the codecs again for the rest of the boot. Deleting `rmb-vcn` hides them too.
+- Measured on the Lenovo 82X5 (15.8.5): the personalities of `AMDRadeonX6000.kext` carry those eight properties (`IOGVACodec = AMDVCN2`, `IOVARendererID = 16908288`, `IODVDBundleName = AMDRadeonVADriver2`), `AMDRadeonVADriver.bundle` and `AMDRadeonVADriver2.bundle` are in `/System/Library/Extensions`, and the accelerator publishes the channels `VCN0Dec`, `VCN0Enc` and `VCN0EncLLQ`.
+- The series is `0001` to `0055`; `git am` of the 55 files on `87a01b5` gives the tree that was compiled (clang 18, the `Makefile` flags, 17 objects linked). The patch index counts 55.
+- `docs/porte-610m/setup/test-vcn.sh` in stages: `kext` (builds `0001`–`0055`, copies the `EFI` folder to the home folder and to `CATREC`, compares both, swaps only `RembrandtGfx.kext`), `arm` (`-rmbvcn` in the boot-args for one boot, with the guard), `show` / `hide` (NVRAM `rmb-vcn`, same boot), `status`, `keep`, `--undo`. Every stage that writes shows its plan, asks `YES` and takes `--dry-run`; `config.plist` changes only in the boot-args string, compared key by key.
+- New `docs/porte-610m/setup/rmbvcn-guard.sh`, LaunchDaemon `com.rluf.rmbvcn-guard` installed by `test-vcn.sh arm`: in the test boot its first act writes the previous `config.plist` back to the EFI (found by volume UUID, SHA-256 compared), then it watches for 3 minutes (WindowServer running, a user at the console, no new `.panic` or `.gpuRestart` report) and restarts the machine when that does not hold. Rehearsed on Linux against a mounted folder named `NO NAME` with the system commands replaced: 20 cases, among them restore byte for byte, restart on a new `.gpuRestart`, restart with no WindowServer, EFI that does not mount, and `--undo`.
+- Measured on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5 24H350) on 2026-12-24, kext built on the machine from patches `0001` to `0055`:
+  - Stage `kext`, boot without `-rmbvcn`: `novcn: hid 8 hardware video properties`, no `vcn:` line, 0 codec properties, Hackintosh Video Tools with the same 14 of 20 as before the swap, presentation at 59.8 frames per second.
+  - Stage `arm`, boot with `-rmbvcn`: the guard wrote the previous `config.plist` back on its first try and recorded `CONFIRMED` after 3 minutes. Boot log: `ativvaxy_vcn3_1.dat` served (`0x8c550` bytes), 214 MMHUB registers moved, `GetEnabledSmuFeatures` `f9fffdfd`, `PowerUpVcn` and `PowerUpJpeg` answered 1.
+  - Stage `show`: self-test with `INVALIDATE_ENG17_REQ` `f80001`, ACK 0 before and 1 after in 0 us; `PGFSM_STATUS` `2aaaaaaa`, `POWER_STATUS` `801`; the 8 codec properties published. Firmware-loaded waits #1 to #4: 0 ms, `ret 0`.
+  - Hackintosh Video Tools after `show`, hardware against software: H.264 decode 626.9 frames per second against 164.9, HEVC decode 548.0 against 422.6, H.264 encode 187.8 against 48.2, HEVC encode 156.4 against 1.6. The six hardware video tests that returned `-12908` / `-12906` pass, 0 errors.
+  - Picture check: 150 frames of an H.264 stream and 150 of an HEVC stream decoded with hardware required and with hardware forbidden; difference 0 in every frame.
+  - No `.panic` or `.gpuRestart` report in that boot.
+- `test-vcn.sh` counts the distinct codec property names (8 when published): `ioreg` shows the accelerator's properties on two nodes.
+- `test-vcn.sh arm` makes the saved `config.plist` readable before comparing its SHA-256 (a file of the FAT volume comes as root's with mode 700), and `status` / `show` read the kext lines from `/private/var/log/rmb-msgbuf.log` when `sudo` asks for a password.
+
 ## [v0054] - 2026-12-24
 
 ### Display tick on the vertical blank behind the boot-arg `-rmbvblsync` (2026-12-24)

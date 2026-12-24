@@ -159,10 +159,25 @@ Two features of the driver are off by default. Each one is turned on by adding o
 
 | Boot-arg | Since | What it does | In the driver log |
 |---|---|---|---|
-| `-rmbvcn` | `v0053` | Hardware video (VCN): the kext serves the VCN 3.1.1 firmware, sets the MMHUB table for this chip and powers the VCN and JPEG blocks up through the SMU. | lines starting with `vcn:` |
+| `-rmbvcn` | `v0053` | Hardware video (VCN): the kext serves the VCN 3.1.1 firmware, sets the MMHUB table for this chip and powers the VCN and JPEG blocks up through the SMU. From `v0055` the H.264 and HEVC codecs are published on request, after the checks below. | lines starting with `vcn:` |
 | `-rmbvblsync` | `v0054` | The display tick follows the vertical blank of the panel instead of a timer. Measured on the Lenovo 82X5 (macOS 15.8.5): 60.00 ticks per second, against 61.75 with the timer on a 60.00 Hz panel. | `gopfb: tick follows OTG0 V_BLANK_START (-rmbvblsync)` |
 
 `docs/porte-610m/setup/test-vcn.sh` and `test-vblsync.sh` in the repository add the boot-arg after copying the whole `EFI` folder twice, and put the copy back with `--undo`.
+
+### Hardware video from `v0055`
+
+`v0053` leaves the codec properties of the accelerator in place from the start of the boot. From `v0055`, with `-rmbvcn` they stay hidden at boot and the kext publishes them on request, with the machine running:
+
+```bash
+sudo nvram rmb-vcn=1      # publish the H.264 and HEVC codecs (read every second)
+sudo nvram -d rmb-vcn     # hide them again
+```
+
+The kext publishes them only while every step of the bring-up has answered: firmware served, 214 MMHUB registers moved, `PowerUpVcn` and `PowerUpJpeg` answered 1 by the SMU, and the MMHUB acknowledging a flush within 100 ms (`vcn: self-test:` in the log). A firmware-loaded wait that returns an error hides them until the next boot. A `rmb-vcn` that is already in NVRAM when the boot starts is ignored in that boot; the boot-arg `-rmbvcnshow` asks for the codecs from the boot-args instead.
+
+Measured on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5) on 2026-12-24 with Hackintosh Video Tools, hardware against software: H.264 decode 626.9 frames per second against 164.9, HEVC decode 548.0 against 422.6, H.264 encode 187.8 against 48.2, HEVC encode 156.4 against 1.6. 150 frames of an H.264 stream and 150 of an HEVC stream decoded by hardware and by software came out equal, difference 0 in every frame.
+
+`docs/porte-610m/setup/test-vcn.sh` runs this in stages (`kext`, `arm`, `show`, `hide`, `status`, `keep`, `--undo`): `arm` turns `-rmbvcn` on for one boot with a guard that writes the previous `config.plist` back as its first act and restarts the machine when the boot is not confirmed in 3 minutes.
 
 If the screen stays still after a boot with `-rmbvcn`, take `-rmbvcn` out of `config.plist` from another system (the rescue USB stick of Step 1 or Linux) and restart.
 
