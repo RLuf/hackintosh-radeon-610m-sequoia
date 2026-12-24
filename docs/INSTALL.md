@@ -182,6 +182,10 @@ Measured on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5) on 2026-12-24 with Hac
 
 If the screen stays still after a boot with `-rmbvcn`, take `-rmbvcn` out of `config.plist` from another system (the rescue USB stick of Step 1 or Linux) and restart.
 
+### OpenGL from `v0057`
+
+`-rmbpcalloc7e`, already in the installer's boot-args, also reaches the OpenGL driver (`AMDRadeonX6000GLDriver`) from `v0057`: each OpenGL context gets `GE_PC_ALLOC` `0x7e` in place of `0x3ff`. Log line when the first OpenGL program loads the driver: `umd: InitGfxHwRegs (OpenGL driver: GE_PC_ALLOC 0x3ff -> 0x7e ...)`. Measured on the Lenovo 82X5 (macOS 15.8.5) with SuperTuxKart 1.5 on OpenGL 4.1: four 60 s profile runs at 115.7 to 118.2 frames per second with no `GPU hang occurred`. `-rmbnoglpcalloc` keeps Apple's value in the OpenGL driver.
+
 ## What works
 
 Measured on the Lenovo IdeaPad 1 82X5 (details in the [README](../README.md) and [CHANGELOG](../CHANGELOG.md)):

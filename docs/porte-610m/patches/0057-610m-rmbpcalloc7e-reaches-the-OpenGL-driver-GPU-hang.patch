@@ -1,0 +1,135 @@
+From 9d1e019574074d0f17751ff4bd0c60bcf127d81a Mon Sep 17 00:00:00 2001
+From: Roger Luft <74881309+RLuf@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 04:20:24 +0000
+Subject: [PATCH] 610m: -rmbpcalloc7e reaches the OpenGL driver (GPU hang in
+ instanced draws)
+
+SuperTuxKart 1.5 on OpenGL 4.1 (AMDRadeonX6000GLDriver) stopped the GFX
+ring twice on the Lenovo 82X5 with macOS 15.8.5 (24H350), series 0001 to
+0052 plus 0054: "GPU hang occurred", abort in glDrawElementsInstanced
+under renderSceneDeferred. Kernel_2026-12-24-010117.gpuRestart: channel
+GFX, the client's IB at 0x403a80000 (0x6d30 dwords) consumed whole, PFP
+after DRAW_INDEX_2 and NUM_INSTANCES, GRBM_STATUS 0xe7e100ac: GE, SPI,
+BCI, SC, PA, DB, CB and CP busy, SX and TA idle. That is the busy set of
+the Metal hang of 2026-11-26 (0xe7e10028), which patch 0035 ended by
+programming GE_PC_ALLOC 0x7e in the Metal driver.
+
+The OpenGL driver is a file of its own, AMDRadeonX6000GLDriver.bundle
+(SHA-256 de8138c5c188a3dd5759618798128d7b1d377785ed917549de866b59c8e43b87),
+and builds the register in glrAMD_GFX10_InitGfxHwRegs at 0x2bdcb:
+
+  movl $0x3ff,%eax; andl 0xac(%r14),%eax; leal 0x1(,%rax,2),%eax
+  movl %eax,0x908(%rbx)
+
+behind bit 5 of the driver settings, which
+glrAMD_GFX10_InitDriverSettings sets on every chip. Its
+gfx10_HwInfoInitData fills +0xac like the Metal one (0x1ff with one
+shader engine), so each OpenGL context programs 0x3ff: 512 lines and
+OVERSUB_EN on a chip with 256 lines and late alloc 0. The bytes of patch
+0035 use %rdi and do not occur in this file; the boot log shows one
+"InitStaticHwRegs" replacement, the Metal one.
+
+With -rmbpcalloc7e the page patch now also replaces the 19 bytes of the
+OpenGL driver (one occurrence, page offset 0xdcb) by movl $0x3f / leal
+0x0(,%rax,2): GE_PC_ALLOC 0x7e, the value Mesa programs on Mendocino.
+The log line is "umd: InitGfxHwRegs (OpenGL driver: GE_PC_ALLOC 0x3ff ->
+0x7e ...)". -rmbnoglpcalloc keeps Apple's value in the OpenGL driver.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/RembrandtGfx/umdpatch.cpp | 33 ++++++++++++++++++++++++---------
+ 1 file changed, 24 insertions(+), 9 deletions(-)
+
+diff --git a/src/RembrandtGfx/umdpatch.cpp b/src/RembrandtGfx/umdpatch.cpp
+index 3bd493a..84055f6 100644
+--- a/src/RembrandtGfx/umdpatch.cpp
++++ b/src/RembrandtGfx/umdpatch.cpp
+@@ -30,12 +30,12 @@ constexpr size_t xorRepOff = 13;
+ //   amdMtl_GFX10_InitRenderPipelineHwCtxRegs: movq $0x60201b8,0x48(%rbx)  -> 0x60201a8
+ //   Gfx10BltDrawRegs::InitContextRegs:        orl  $0x60201b0,%ecx        -> 0x60201a0
+ struct WfPat {
+-	uint8_t pat[18];
++	uint8_t pat[19];
+ 	size_t len, off;
+ 	uint8_t from, to;
+ 	const char *name;
+-	int arg;  // 0 = -rmbwalkfence2, 1 = -rmbpclines256, 2 = -rmbnobinning, 3 = -rmbpcalloc7e (2, 3: full replacement in rep)
+-	uint8_t rep[18];
++	int arg;  // 0 = -rmbwalkfence2, 1 = -rmbpclines256, 2 = -rmbnobinning, 3 = -rmbpcalloc7e, 4 = the same in the OpenGL driver (2, 3, 4: full replacement in rep)
++	uint8_t rep[19];
+ };
+ const WfPat wfPats[] {
+ 	{{0x48, 0xc7, 0x43, 0x48, 0xb8, 0x01, 0x02, 0x06}, 8, 4, 0xb8, 0xa8, "render pipeline", 0},
+@@ -62,8 +62,22 @@ const WfPat wfPats[] {
+ 	{{0xb8, 0xff, 0x03, 0x00, 0x00, 0x23, 0x87, 0xac, 0x00, 0x00, 0x00, 0x8d, 0x04, 0x45, 0x01, 0x00, 0x00, 0x00}, 18, 0, 0, 0,
+ 	 "GE_PC_ALLOC 0x3ff -> 0x7e (OVERSUB_EN 0, 64 lines, as Mesa)", 3,
+ 	 {0xb8, 0x3f, 0x00, 0x00, 0x00, 0x23, 0x87, 0xac, 0x00, 0x00, 0x00, 0x8d, 0x04, 0x45, 0x00, 0x00, 0x00, 0x00}},
++	// Patch 0056 (-rmbpcalloc7e reaches the OpenGL driver; -rmbnoglpcalloc keeps Apple's value there):
++	// AMDRadeonX6000GLDriver.bundle is a file of its own (/System/Library/Extensions, 15.8.5 24H350, SHA-256
++	// de8138c5...8e43b87) and builds GE_PC_ALLOC in glrAMD_GFX10_InitGfxHwRegs (0x2bdcb) with the HwInfo in %r14:
++	//   movl $0x3ff,%eax; andl 0xac(%r14),%eax; leal 0x1(,%rax,2),%eax; movl %eax,0x908(%rbx)
++	// taken when bit 5 of the driver settings is set, which glrAMD_GFX10_InitDriverSettings always does
++	// (addl $0x20). Its gfx10_HwInfoInitData computes +0xac like the Metal one (shl $9, min 0x3ff), so every
++	// OpenGL context programs 0x3ff, the value the Metal driver hung with until patch 0035. The 0035 bytes
++	// (%rdi) are not in this file: SuperTuxKart on OpenGL 4.1 stopped the GFX ring in a DRAW_INDEX_2 of the
++	// deferred pass, GRBM_STATUS 0xe7e100ac (GE, SPI, BCI, SC, PA, DB, CB busy; SX and TA idle), the busy set
++	// of the Metal hang (0xe7e10028). Same replacement: (0x1ff & 0x3f) << 1 = 0x7e. The 19 bytes are unique in
++	// the file and sit inside one page (offset 0xdcb).
++	{{0xb8, 0xff, 0x03, 0x00, 0x00, 0x41, 0x23, 0x86, 0xac, 0x00, 0x00, 0x00, 0x8d, 0x04, 0x45, 0x01, 0x00, 0x00, 0x00}, 19, 0, 0, 0,
++	 "OpenGL driver: GE_PC_ALLOC 0x3ff -> 0x7e (OVERSUB_EN 0, 64 lines, as Mesa)", 4,
++	 {0xb8, 0x3f, 0x00, 0x00, 0x00, 0x41, 0x23, 0x86, 0xac, 0x00, 0x00, 0x00, 0x8d, 0x04, 0x45, 0x00, 0x00, 0x00, 0x00}},
+ };
+-bool gDoXor, gDoWf, gDoPc, gDoNoBin, gDoPcAlloc;
++bool gDoXor, gDoWf, gDoPc, gDoNoBin, gDoPcAlloc, gDoPcAllocGl;
+ uint32_t gWfPatched;
+ 
+ mach_vm_address_t orgCsValidateRange;
+@@ -85,7 +99,7 @@ void writeRep(uint8_t *at, const char *how, size_t off) {
+ void patchWalkFence(uint8_t *p, size_t size) {
+ 	for (auto &w : wfPats) {
+ 		if ((w.arg == 0 && !gDoWf) || (w.arg == 1 && !gDoPc) || (w.arg == 2 && !gDoNoBin) || (w.arg == 3 && !gDoPcAlloc) ||
+-		    size < w.len)
++		    (w.arg == 4 && !gDoPcAllocGl) || size < w.len)
+ 			continue;
+ 		for (size_t o = 0, end = size - w.len; o <= end; o++) {
+ 			if (p[o] != w.pat[0] || memcmp(p + o, w.pat, w.len))
+@@ -101,7 +115,7 @@ void patchWalkFence(uint8_t *p, size_t size) {
+ 			MachInfo::setKernelWriting(false, KernelPatcher::kernelWriteLock);
+ 			if (++gWfPatched <= 8)
+ 				LOG("umd: %s (%s, page off 0x%lx, #%u)",
+-				    w.arg == 3 ? "InitStaticHwRegs" : w.arg == 2 ? "UpdatePrimBatchBinning" : w.arg ? "HwInfo +0xac" :
++				    w.arg == 4 ? "InitGfxHwRegs" : w.arg == 3 ? "InitStaticHwRegs" : w.arg == 2 ? "UpdatePrimBatchBinning" : w.arg ? "HwInfo +0xac" :
+ 				    "PA_SC_MODE_CNTL_1 WALK_FENCE_SIZE 3 -> 2",
+ 				    w.name, (unsigned long)o, gWfPatched);
+ 		}
+@@ -110,7 +124,7 @@ void patchWalkFence(uint8_t *p, size_t size) {
+ 
+ void patchPage(const void *data, size_t size) {
+ 	auto p = static_cast<uint8_t *>(const_cast<void *>(data));
+-	if (p && (gDoWf || gDoPc || gDoNoBin || gDoPcAlloc))
++	if (p && (gDoWf || gDoPc || gDoNoBin || gDoPcAlloc || gDoPcAllocGl))
+ 		patchWalkFence(p, size);
+ 	if (!gDoXor || !p || size < sizeof(xorPat))
+ 		return;
+@@ -157,6 +171,7 @@ void umdRoute(KernelPatcher &patcher) {
+ 	gDoPc = checkKernelArgument("-rmbpclines256");  // patch 0031
+ 	gDoNoBin = checkKernelArgument("-rmbnobinning");  // patch 0032
+ 	gDoPcAlloc = checkKernelArgument("-rmbpcalloc7e");  // patch 0035 (independent of 0031: other site)
++	gDoPcAllocGl = gDoPcAlloc && !checkKernelArgument("-rmbnoglpcalloc");  // patch 0056: the OpenGL driver's site
+ 	if (!gDoXor && !gDoWf && !gDoPc && !gDoNoBin && !gDoPcAlloc)
+ 		return;
+ 	KernelPatcher::RouteRequest req[] {
+@@ -166,8 +181,8 @@ void umdRoute(KernelPatcher &patcher) {
+ 	if (!patcher.routeMultipleLong(KernelPatcher::KernelID, req, arrsize(req)))
+ 		LOG("umd: failed to route cs_validate_page/range (err %d)", patcher.getError());
+ 	else
+-		LOG("umd: page patch installed (cs_validate_page + range): pipeBankXor 0 %s, walk fence 2 %s, pc lines 256 %s, binning off %s, pc alloc 0x7e %s",
++		LOG("umd: page patch installed (cs_validate_page + range): pipeBankXor 0 %s, walk fence 2 %s, pc lines 256 %s, binning off %s, pc alloc 0x7e %s, pc alloc 0x7e in the OpenGL driver %s",
+ 		    gDoXor ? "on" : "off", gDoWf ? "on" : "off", gDoPc ? "on" : "off", gDoNoBin ? "on" : "off",
+-		    gDoPcAlloc ? "on" : "off");
++		    gDoPcAlloc ? "on" : "off", gDoPcAllocGl ? "on" : "off");
+ 	patcher.clearError();
+ }
+-- 
+2.43.0
+

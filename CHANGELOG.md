@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0057] - 2026-12-24
+
+### GPU hang on OpenGL: `-rmbpcalloc7e` reaches the OpenGL driver (2026-12-24)
+
+- Patch `0057`, in `src/RembrandtGfx/umdpatch.cpp`. Measured on the Lenovo 82X5 with macOS 15.8.5 (24H350), series `0001` to `0052` plus `0054`: SuperTuxKart 1.5 on OpenGL 4.1 (`AMDRadeonX6000GLDriver`) printed `GPU hang occurred` twice and aborted in `glDrawElementsInstanced`, inside `renderSceneDeferred`. `Kernel_2026-12-24-010117_*.gpuRestart`: channel `GFX`, the client's command buffer consumed whole, the parser past `DRAW_INDEX_2` and `NUM_INSTANCES`, `GRBM_STATUS 0xe7e100ac` (GE, SPI, BCI, SC, PA, DB, CB and CP busy, SX and TA idle). The Metal hang of 2026-11-26 had the same busy set (`0xe7e10028`) and ended with `GE_PC_ALLOC 0x7e` (patch `0035`).
+- The OpenGL driver is a separate file (`/System/Library/Extensions/AMDRadeonX6000GLDriver.bundle`, SHA-256 `de8138c5c188a3dd5759618798128d7b1d377785ed917549de866b59c8e43b87` on 24H350). `glrAMD_GFX10_InitGfxHwRegs` builds `GE_PC_ALLOC` at `0x2bdcb` with the hardware info in `%r14` (`movl $0x3ff,%eax; andl 0xac(%r14),%eax; leal 0x1(,%rax,2),%eax`), behind a driver setting that `glrAMD_GFX10_InitDriverSettings` turns on for every chip, so each OpenGL context programs `0x3ff`. The bytes patch `0035` looks for use `%rdi` and are not in that file: the boot log carries one `InitStaticHwRegs` replacement, the Metal one.
+- With `-rmbpcalloc7e` (already in the installer's boot-args) the kext now also replaces those 19 bytes, one occurrence in the file, by the code that gives `0x7e`. Boot log line: `umd: InitGfxHwRegs (OpenGL driver: GE_PC_ALLOC 0x3ff -> 0x7e (OVERSUB_EN 0, 64 lines, as Mesa), ...)`, printed when the first OpenGL program loads the driver. `-rmbnoglpcalloc` keeps Apple's value in the OpenGL driver. The kext log label stays `0043`.
+- Measured on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5 24H350) with the kext built there from patches `0001` to `0057` (binary SHA-256 `3333f136cd6cef06d8bd9483653bef3a782ee77da5e4968a2a08469dab7845bf`), boot of 2026-12-24 01:51, boot-args of the installer plus `-rmbvblsync`: the boot log ends the page patch line with `pc alloc 0x7e in the OpenGL driver on`, and when the game opens it prints `umd: InitGfxHwRegs (OpenGL driver: GE_PC_ALLOC 0x3ff -> 0x7e (OVERSUB_EN 0, 64 lines, as Mesa), page off 0xdcb, #2)`.
+- SuperTuxKart 1.5 on OpenGL 4.1 (`4.1 ATI-7.0.26`), 1024 x 576, 8 karts, `--profile-time=60`, game frame limit 120: four runs, all ended with exit code 0 and no `GPU hang occurred`. `lighthouse` 7805 frames in 67.013 s (116.5 frames per second) and in 66.645 s (117.1); `snowmountain` 7805 frames in 66.027 s (118.2); `candela_city` 7805 frames in 67.482 s (115.7). The same `lighthouse` profile on the Vulkan renderer (MoltenVK over Metal): 7805 frames in 72.138 s (108.2). The count of `.gpuRestart` reports stayed at the 2 of the earlier boot and the driver log of this boot has no `Signaling hardware error` and no `hw-reset` line.
+- The series is `0001` to `0057`; `git am` of `0001`–`0052`, `0054` and `0057` on `87a01b5` also applies (the patch touches `umdpatch.cpp` only). `umdpatch.cpp` compiled with clang 18 and the `Makefile` flags; the replacement checked against the bytes read from the driver file of the Lenovo 82X5.
+
 ## [v0056] - 2026-12-24
 
 ### Die temperature and clocks behind the boot-arg `-rmbsensors` (2026-12-24)
