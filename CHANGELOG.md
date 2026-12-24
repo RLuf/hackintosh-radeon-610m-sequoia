@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0058] - 2026-12-24
+
+### Hardware video (VCN): `-rmbvcn` publishes the codecs by itself after its checks (2026-12-24)
+
+- Patch `0058`, in `src/RembrandtGfx/vcn.cpp` and one log line of `display.cpp`: with `-rmbvcn` alone the kext publishes the eight codec properties 20 s after the accelerator is up, once the checks of patch `0055` pass (firmware served, firmware-loaded wait watched, 214 MMHUB registers moved, `PowerUpVcn` and `PowerUpJpeg` answered 1, MMHUB acknowledging the self-test flush within 100 ms). No NVRAM step. Log: `vcn: codecs hidden; publish request: none needed, the kext publishes them 20 s after the accelerator once the checks pass` and then `vcn: publish request received (automatic, -rmbvcn)`.
+- Measured on the Lenovo 82X5 (Ryzen 5 7520U, macOS 15.8.5) on 2026-12-24, kext built on the machine from the series `0001` to `0058` (SHA-256 `bebb9726…d115768`), boot-args with `-rmbvcn` and `-rmbsensors`, no NVRAM step: `vcn: publish request received (automatic, -rmbvcn)`, self-test with ACK 0 before and 1 after in 0 us, `vcn: checks passed`, the eight properties published at +21 s, firmware-loaded wait #1 in 0 ms with ret 0. Hackintosh Video Tools: 20 of 20, H.264 decode 627.1 frames per second, HEVC decode 553.0, H.264 encode 190.7, HEVC encode 127.0. SuperTuxKart on OpenGL with hardware video on: 117.1 frames per second, 0 hangs. No panic and no GPU restart report.
+- `-rmbvcn` and `-rmbsensors` kept in the boot-args (`test-vcn.sh keep --with -rmbsensors`), next boot with no guard: `vcn: publish request received (automatic, -rmbvcn)`, `vcn: checks passed`, the eight properties at +21 s; Hackintosh Video Tools 20 of 20, H.264 decode 625.7 frames per second, HEVC decode 554.1, H.264 encode 188.6, HEVC encode 163.4; no panic and no GPU restart report.
+- Same kext without `-rmbvcn`: `novcn: hid 8 hardware video properties` and no `vcn:` line. `sudo nvram rmb-vcn-off=1` in the boot above: 0 properties (`vcn: hardware video properties hidden again`, then `novcn: hid 8 more video properties`, the line of the pass that takes the eight published properties out); `sudo nvram -d rmb-vcn-off`: 8 again, no restart.
+- `-rmbvcn -rmbvcnask` keeps the request of patch `0055`: NVRAM `rmb-vcn` written after the boot, or `-rmbvcnshow`.
+- NVRAM `rmb-vcn-off` hides the codecs while it is set, at boot or with the machine running, in both modes: `sudo nvram rmb-vcn-off=1`, and `sudo nvram -d rmb-vcn-off` to publish again. A firmware-loaded wait that returns an error still hides them until the next boot.
+- The patch applies with `git am` on the series `0001` to `0055` and on the same series followed by the patches numbered `0056` and `0057`; compiled with clang 18 and the `Makefile` flags, 17 objects linked.
+- `test-vcn.sh`, three more: the copy of the `EFI` folder on `CATREC` leaves `EFI/vmlinuz` out (OpenCore does not use it; on the Lenovo 82X5 the whole folder has 759 MB) while the copy in the home folder stays whole; `arm` and `keep` take `--with ARG` to write one more boot-arg with `-rmbvcn` under the same guard (`--with -rmbsensors`), and `--undo` takes it out; `--undo` restores the kext of the newest copy that is not the kext of patch `0058`, so a kext that already has patch `0055` comes back as it was.
+- `test-vcn.sh`: `kext` builds `0001` to `0055` and `0058` and swaps a kext of patch `0055` already in the EFI for the new one; `arm` and `keep` take `--ask` (adds `-rmbvcnask`) and say in the plan which of the two ways the boot-args give; `show` deletes `rmb-vcn-off` and writes `rmb-vcn` when the kext waits for it; `hide` deletes `rmb-vcn` and writes `rmb-vcn-off` when the kext publishes by itself; `status` prints both variables; `--undo` deletes both and takes `-rmbvcnask` out. Rehearsed on Linux with a model EFI mounted as "NO NAME": 13 cases, both ways, with `config.plist` byte-equal to the original after the guard and after `--undo`.
+
 ## [v0057] - 2026-12-24
 
 ### GPU hang on OpenGL: `-rmbpcalloc7e` reaches the OpenGL driver (2026-12-24)
