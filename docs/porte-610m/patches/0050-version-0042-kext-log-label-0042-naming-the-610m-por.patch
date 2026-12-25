@@ -6,6 +6,10 @@ Subject: [PATCH 50/50] version 0042: kext log label 0042, naming the 610M port
 
 The stage 3 boot line of the kext log now reads 'kext patch 0042 (Radeon 610M port by Roger Luft)'. One log string; no other code change.
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/kern_start.cpp | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 

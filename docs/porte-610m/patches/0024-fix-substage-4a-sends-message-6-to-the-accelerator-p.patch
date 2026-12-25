@@ -46,6 +46,10 @@ on the engines.
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/kern_start.cpp | 102 ++++++++++++++++++++++++++++++--
  1 file changed, 98 insertions(+), 4 deletions(-)
 

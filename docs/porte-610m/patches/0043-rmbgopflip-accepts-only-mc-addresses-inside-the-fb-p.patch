@@ -6,6 +6,10 @@ Subject: [PATCH 43/48] -rmbgopflip accepts only MC addresses inside the FB
 
 Co-authored-by: opus-fable
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/display.cpp    | 4 +---
  src/RembrandtGfx/kern_start.cpp | 2 +-
  2 files changed, 2 insertions(+), 4 deletions(-)

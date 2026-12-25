@@ -5,6 +5,10 @@ Subject: [PATCH 09/48] feat: normalize Mendocino IP discovery in
  _parse_ip_discovery_v2_tbl and enable SDMA fw
 
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/firmware.cpp   | 20 ++++++++++---
  src/RembrandtGfx/kern_start.cpp | 51 +++++++++++++++++++++++++++++++--
  2 files changed, 64 insertions(+), 7 deletions(-)

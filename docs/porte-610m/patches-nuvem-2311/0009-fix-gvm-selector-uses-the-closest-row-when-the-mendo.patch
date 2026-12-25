@@ -20,6 +20,10 @@ of the table, the log says whether the hooks went in and the return of
 gvm_sw_init and of the four blocks, and the swapped entry of 0008 now lives
 in a per-hook buffer of its own instead of on the stack.
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/kern_start.cpp | 77 ++++++++++++++++++++++++++++++---
  1 file changed, 72 insertions(+), 5 deletions(-)
 

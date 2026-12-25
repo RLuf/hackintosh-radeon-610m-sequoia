@@ -6,6 +6,10 @@ Subject: [PATCH 44/48] -rmbgopflip reads flip+8 on every tick and repoints
 
 Co-authored-by: opus-fable
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/display.cpp    | 48 ++++++++++++++++++++++-----------
  src/RembrandtGfx/kern_start.cpp |  2 +-
  2 files changed, 33 insertions(+), 17 deletions(-)

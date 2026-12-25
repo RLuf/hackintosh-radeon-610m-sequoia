@@ -5,6 +5,10 @@ Subject: [PATCH 15/48] fix: 610M accepts running RLC (RLC_STAT 0x25) as
  loaded ucode, like Linux on APUs
 
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/kern_start.cpp | 10 ++++++++++
  1 file changed, 10 insertions(+)
 

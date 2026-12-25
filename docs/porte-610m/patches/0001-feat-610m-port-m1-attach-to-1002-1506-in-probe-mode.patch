@@ -51,6 +51,10 @@ new identity.
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/Makefile               |   2 +-
  src/RembrandtGfx/ipdisc.cpp             | 306 ++++++++++++++++++++++++
  src/RembrandtGfx/kern_start.cpp         |  27 ++-

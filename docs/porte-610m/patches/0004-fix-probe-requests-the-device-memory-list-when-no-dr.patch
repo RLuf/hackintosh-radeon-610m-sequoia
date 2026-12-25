@@ -13,6 +13,10 @@ and no Apple driver matches 1002:1506 in stage 1. The probe now calls
 getResources() and, if the list is still not there, uses the BAR 5 address
 directly.
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/ipdisc.cpp | 21 ++++++++++++++++++---
  1 file changed, 18 insertions(+), 3 deletions(-)
 

@@ -5,6 +5,10 @@ Subject: [PATCH 12/48] feat: instrument and accept BOOTLOAD_COMPLETE in
  _gc_check_ucode_loaded_10_1
 
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/firmware.cpp   |  2 +-
  src/RembrandtGfx/kern_start.cpp | 25 ++++++++++++++++++++++++-
  2 files changed, 25 insertions(+), 2 deletions(-)

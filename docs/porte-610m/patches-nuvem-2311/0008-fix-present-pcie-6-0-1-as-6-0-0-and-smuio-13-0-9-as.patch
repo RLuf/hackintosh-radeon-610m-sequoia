@@ -14,6 +14,10 @@ The version is swapped only in a copy of the 0x260-byte record, as the
 MP0 hook already does. PCIE becomes 6.0.0; SMUIO becomes 13.0.1, which in
 Linux uses the same functions as 13.0.9 (smuio_v11_0_6_funcs).
 ---
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (C) 2026 Roger Luft <https://github.com/RLuf>
+Part of the Radeon 610M macOS port: https://github.com/RLuf/hackintosh-radeon-610m-sequoia
+
  src/RembrandtGfx/kern_start.cpp | 41 +++++++++++++++++++++++++++++++++
  1 file changed, 41 insertions(+)
 
