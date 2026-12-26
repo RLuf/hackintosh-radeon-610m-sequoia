@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Main page: laptops, processors and Portuguese version (2026-12-26)
+
+- `README.md`: new first section, "Does the Radeon 610M work on macOS?", with the answer, the two processors and the laptops the driver has run on, each with its source.
+- `README.pt-BR.md`: the main page in Brazilian Portuguese. `README.md` stays the main one.
+- `.github/workflows/release.yml`: release titles start with "Radeon 610M macOS Sequoia"; the 14 published releases were renamed the same way, with tags, files and notes unchanged.
+- `AGENTS.md`: the Portuguese page follows `README.md` at every release.
+
 ### Documentation brought up to `v0060` (2026-12-24)
 
 - `README.md`: 60 patches, the kext label after `0060`, the three optional boot-args, and the capabilities of `v0053` to `v0060` with what was measured.

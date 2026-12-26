@@ -20,10 +20,10 @@ The Radeon 610M (Mendocino, `1002:1506`) port of RembrandtGfx for macOS Sequoia.
 - Every relevant change updates `AGENTS.md`, `CHANGELOG.md` and `README.md`.
 - This repository is the reference: it is what is built, released and tested. Before any change, read its history, its open issues and pull requests.
 - Every release version has its own branch, `release/vNNNN` (the tag's number), kept as history, versioning and backup. Before any change, make sure the branch of the current release exists on GitHub and work on a branch for the next version. `main` changes only through a pull request.
-- The repository is in English. Every folder carries a `README.md` saying what it holds and how to use it; a new file gets its row there and starts with the license notice naming Roger Luft.
+- The repository is in English; `README.pt-BR.md` is the Brazilian Portuguese version of the main page and follows `README.md`. Every folder carries a `README.md` saying what it holds and how to use it; a new file gets its row there and starts with the license notice naming Roger Luft.
 - Inconsistent information (a file, the changelog, a README) is corrected the moment it is found, and the correction is recorded in `CHANGELOG.md`.
 - A release is finished only when all of this is done, in English and read back on GitHub:
-  1. `README.md`: patch count, kext label, optional features, capabilities and the Hackintosh Troubleshooting table.
+  1. `README.md`: patch count, kext label, optional features, capabilities and the Hackintosh Troubleshooting table; `README.pt-BR.md` with the same changes.
   2. `docs/TROUBLESHOOTING.md`: every problem the release fixes, with the version that fixes it.
   3. `docs/INSTALL.md`: requirements, boot-args and measurements.
   4. `CHANGELOG.md`: the section of the version; `docs/porte-610m/patches/README.md`: the row of each new patch.

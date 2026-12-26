@@ -105,5 +105,5 @@ jobs:
             gh release edit "$TAG" --notes-file notes.md
           else
             (cd dist && gh release create "$TAG" "RembrandtGfx-${TAG}.zip" "MendocinoPowerManagement-${TAG}.zip" "Radeon610M-${TAG}.zip" SHA256SUMS \
-              --target "$(git rev-parse HEAD)" --title "RembrandtGfx $TAG" --notes-file ../notes.md)
+              --target "$(git rev-parse HEAD)" --title "Radeon 610M macOS Sequoia: RembrandtGfx $TAG" --notes-file ../notes.md)
           fi

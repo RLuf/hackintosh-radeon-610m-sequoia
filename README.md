@@ -15,9 +15,25 @@
 
 **macOS Tahoe 26: in testing, awaiting a stable release.**
 
-
+**English** · [Português (Brasil)](README.pt-BR.md)
 
 </div>
+
+---
+
+## Does the Radeon 610M work on macOS?
+
+**Yes, since November 26, 2026.** This Hackintosh driver gives the **AMD Radeon 610M** graphics acceleration with Metal on **macOS Sequoia**, on laptops with the **Ryzen 5 7520U** and, from `v0043`, the **Ryzen 3 7320U**. To install it, go to the [step-by-step guide](docs/INSTALL.md).
+
+Laptops it has run on:
+
+| Laptop | Processor | macOS Sequoia | Source |
+|---|---|---|---|
+| **Lenovo IdeaPad 1 82X5** | Ryzen 5 7520U | 15.8.1 and 15.8.5 | Reference machine of the port |
+| **HP 14-em0021la** | Ryzen 5 7520U | 15.8.3 | [Issue #1](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues/1) |
+| **Acer Aspire 3 A315-24P** | Ryzen 5 7520U | Sequoia | [Issue #27](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues/27) |
+| **Asus Vivobook Go 14 E1404FA** | Ryzen 3 7320U | 15.8.3 | [Issue #3](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues/3) |
+| **HP 15 (8DC9)** | Ryzen 3 7320U | 15.8.4 | [Issue #6](https://github.com/RLuf/hackintosh-radeon-610m-sequoia/issues/6) |
 
 ---
 
@@ -176,6 +192,7 @@ OpenCore (EFI/OC)
 
 | Path | Contents |
 |---|---|
+| [`README.pt-BR.md`](README.pt-BR.md) | This page in Brazilian Portuguese |
 | [`docs/INSTALL.md`](docs/INSTALL.md), [`installer/`](installer/) | Installation guide and the installer (`install-610m.sh`, `check-610m.sh`, `radeon610m.py`); options in [`installer/README.md`](installer/README.md) |
 | [`docs/MANUAL-INSTALL.md`](docs/MANUAL-INSTALL.md) | The driver installation command by command, with the second copy of the EFI and the way back through Linux |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Hackintosh troubleshooting: problems during the macOS Sequoia installation and what to do |
