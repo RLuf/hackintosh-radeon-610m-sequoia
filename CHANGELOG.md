@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Demonstration video (2026-12-26)
+
+- `video/`: Hackintosh Video Tools running on the Radeon 610M, 20 of 20 tests passed, in English and in Brazilian Portuguese.
+
 ### Main page: laptops, processors and Portuguese version (2026-12-26)
 
 - `README.md`: new first section, "Does the Radeon 610M work on macOS?", with the answer, the two processors and the laptops the driver has run on, each with its source.
